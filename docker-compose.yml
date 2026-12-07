@@ -19,8 +19,12 @@ services:
     image: lbt-php:8.5-fpm
     container_name: lbt-php
     user: "1000:1000"
+    environment:
+      COMPOSER_HOME: /home/composer
+      COMPOSER_CACHE_DIR: /home/composer/cache
     volumes:
       - ./:/var/www/html
+      - lbt-composer-cache:/home/composer/cache
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -86,6 +90,7 @@ services:
 
 volumes:
   lbt-mysql-data:
+  lbt-composer-cache:
 
 networks:
   lbt:

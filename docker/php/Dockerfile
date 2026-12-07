@@ -40,4 +40,10 @@ RUN echo "; project docker/php/conf.d/99-xdebug.ini is loaded via PHP_INI_SCAN_D
 # Default scan dir + project conf.d (mounted at /var/www/html).
 ENV PHP_INI_SCAN_DIR=/usr/local/etc/php/conf.d:/var/www/html/docker/php/conf.d
 
+# Composer as uid 1000 cannot write to /.composer — use a dedicated home.
+RUN mkdir -p /home/composer/cache \
+    && chown -R 1000:1000 /home/composer
+ENV COMPOSER_HOME=/home/composer
+ENV COMPOSER_CACHE_DIR=/home/composer/cache
+
 WORKDIR /var/www/html

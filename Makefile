@@ -9,9 +9,10 @@ XDEBUG_INI := docker/php/conf.d/99-xdebug.ini
 .PHONY: help up down build restart \
 	xdebug-on xdebug-off xdebug-status \
 	frontend npm-dev \
-	pint phpstan phpmd qa \
+	pint pint-fix phpstan phpmd qa \
 	test test-unit test-coverage \
 	artisan composer php shell
+
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -50,16 +51,22 @@ frontend: ## Install JS deps and run production build
 npm-dev: ## Run Vite dev server (foreground)
 	$(COMPOSE) run --rm --service-ports --entrypoint npm node run dev
 
-pint: ## Run Laravel Pint
+pint: ## Check code style with Laravel Pint (no writes)
+	$(PHP) vendor/bin/pint --test
+
+pint-fix: ## Fix code style with Laravel Pint
 	$(PHP) vendor/bin/pint
 
 phpstan: ## Run Larastan / PHPStan
-	$(PHP) vendor/bin/phpstan analyse
+	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
 
 phpmd: ## Run PHPMD
-	$(PHP) vendor/bin/phpmd app text phpmd.xml
+	$(PHP) vendor/bin/phpmd analyze app --format text --ruleset phpmd.xml
 
-qa: pint phpstan phpmd ## Run Pint + PHPStan + PHPMD
+qa: ## Gate: Pint --test + PHPStan + PHPMD
+	$(PHP) vendor/bin/pint --test
+	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
+	$(PHP) vendor/bin/phpmd analyze app --format text --ruleset phpmd.xml
 
 test: ## Run all PHPUnit tests
 	$(PHP) php artisan test
