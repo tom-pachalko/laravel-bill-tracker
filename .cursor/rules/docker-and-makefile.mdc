@@ -14,9 +14,9 @@ alwaysApply: true
 
 ## Xdebug
 
-- Installed in the PHP image; **off by default** after `make up`
-- Toggle with `make xdebug-on` / `make xdebug-off` (reload PHP-FPM; no image rebuild)
-- Do not use trigger-only mode as the primary workflow
+- Installed in the PHP image; **off by default** (`xdebug.mode=off` in `docker/php/conf.d/99-xdebug.ini`)
+- Toggle with `make xdebug-on` / `make xdebug-off` (edits the mounted ini + `docker compose restart php`)
+- PHP service runs as `user: "1000:1000"` and waits for MySQL `service_healthy`
 
 ## Makefile (prefer these)
 

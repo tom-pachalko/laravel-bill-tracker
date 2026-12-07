@@ -7,7 +7,8 @@ alwaysApply: true
 
 ## Stack
 
-- Laravel 13, PHP 8.4 (or latest supported ≥ 8.3)
+- Laravel 13, PHP 8.5 (newest major supported by Laravel 13; image `php:8.5-fpm`)
+- MySQL 9 (LTS image `mysql:9`), nginx `latest`, Mailpit + Adminer
 - Blade + Tailwind CSS + Vite (no Livewire/Inertia in MVP)
 - Auth: Laravel Breeze (Blade + PHPUnit stack; not Pest)
 - MySQL 8, custom Docker (not Sail)

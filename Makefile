@@ -1,0 +1,86 @@
+COMPOSE := docker compose
+PHP     := $(COMPOSE) exec php
+NODE    := $(COMPOSE) run --rm --entrypoint npm node
+ENV_FILE := .env
+XDEBUG_INI := docker/php/conf.d/99-xdebug.ini
+
+.DEFAULT_GOAL := help
+
+.PHONY: help up down build restart \
+	xdebug-on xdebug-off xdebug-status \
+	frontend npm-dev \
+	pint phpstan phpmd qa \
+	test test-unit test-coverage \
+	artisan composer php shell
+
+help: ## Show available targets
+	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+up: ## Start the Docker stack
+	@test -f $(ENV_FILE) || cp .env.example $(ENV_FILE)
+	$(COMPOSE) up -d --build
+
+down: ## Stop the Docker stack
+	$(COMPOSE) down
+
+build: ## Rebuild images
+	$(COMPOSE) build
+
+restart: ## Restart all services
+	$(COMPOSE) restart
+
+xdebug-on: ## Enable Xdebug (xdebug.mode=debug) and restart php
+	sed -i 's/^xdebug\.mode=.*/xdebug.mode=debug/' $(XDEBUG_INI)
+	$(COMPOSE) restart php
+	@echo "Xdebug enabled (mode=debug). Listen on port 9003 in the IDE."
+
+xdebug-off: ## Disable Xdebug (xdebug.mode=off) and restart php
+	sed -i 's/^xdebug\.mode=.*/xdebug.mode=off/' $(XDEBUG_INI)
+	$(COMPOSE) restart php
+	@echo "Xdebug disabled (mode=off)."
+
+xdebug-status: ## Show xdebug.mode inside the php container
+	@$(PHP) php -r 'echo "xdebug.mode=" . ini_get("xdebug.mode") . PHP_EOL;'
+
+
+frontend: ## Install JS deps and run production build
+	$(NODE) ci
+	$(NODE) run build
+
+npm-dev: ## Run Vite dev server (foreground)
+	$(COMPOSE) run --rm --service-ports --entrypoint npm node run dev
+
+pint: ## Run Laravel Pint
+	$(PHP) vendor/bin/pint
+
+phpstan: ## Run Larastan / PHPStan
+	$(PHP) vendor/bin/phpstan analyse
+
+phpmd: ## Run PHPMD
+	$(PHP) vendor/bin/phpmd app text phpmd.xml
+
+qa: pint phpstan phpmd ## Run Pint + PHPStan + PHPMD
+
+test: ## Run all PHPUnit tests
+	$(PHP) php artisan test
+
+test-unit: ## Run Unit test suite only
+	$(PHP) php artisan test --testsuite=Unit
+
+test-coverage: ## Run tests with coverage report (PCOV)
+	$(PHP) php artisan test --coverage-html=coverage
+
+artisan: ## Run artisan, e.g. make artisan cmd="migrate"
+	@test -n "$(cmd)" || (echo 'Usage: make artisan cmd="migrate"' && exit 1)
+	$(PHP) php artisan $(cmd)
+
+composer: ## Run composer, e.g. make composer cmd="install"
+	@test -n "$(cmd)" || (echo 'Usage: make composer cmd="install"' && exit 1)
+	$(PHP) composer $(cmd)
+
+php: ## Run php, e.g. make php cmd="-v"
+	@test -n "$(cmd)" || (echo 'Usage: make php cmd="-v"' && exit 1)
+	$(PHP) php $(cmd)
+
+shell: ## Open a bash shell in the php container
+	$(COMPOSE) exec php bash

@@ -1,0 +1,14 @@
+/.env
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/coverage/
+/.phpunit.cache/
+/storage/*.key
+/storage/logs/*
+!/storage/logs/.gitkeep
+/bootstrap/cache/*.php
+.idea/
+.vscode/
+*.log
