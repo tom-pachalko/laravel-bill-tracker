@@ -1,0 +1,30 @@
+---
+description: Laravel stack, coding conventions, tests, and quality tools
+alwaysApply: true
+---
+
+# Stack and architecture
+
+## Stack
+
+- Laravel 13, PHP 8.4 (or latest supported ≥ 8.3)
+- Blade + Tailwind CSS + Vite (no Livewire/Inertia in MVP)
+- Auth: Laravel Breeze (Blade + PHPUnit stack; not Pest)
+- MySQL 8, custom Docker (not Sail)
+- Quality: Laravel Pint (`laravel` preset — PSR-12-based), Larastan (PHPStan), PHPMD
+- Tests: PHPUnit — Feature tests first; Unit tests for small pure logic
+
+## Application conventions
+
+- Thin controllers; validate with Form Requests
+- Authorize ownership with Policies (`user_id`); users only see their own subscriptions
+- Prefer Eloquent, migrations, factories, and seeders over ad-hoc SQL
+- YAGNI: no Redis/Horizon/API/multi-currency unless explicitly requested
+- Public routes: landing + auth; app features behind `auth`
+- UI strings and flash messages: English (recruiter-friendly portfolio)
+
+## Quality
+
+- Prefer `make pint`, `make phpstan`, `make phpmd`, `make qa`
+- Prefer `make test`, `make test-unit`, `make test-coverage`
+- Fix quality issues; do not silence them without discussion

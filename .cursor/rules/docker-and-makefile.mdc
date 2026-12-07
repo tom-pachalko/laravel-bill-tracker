@@ -1,0 +1,32 @@
+---
+description: Local Docker environment, domain, Xdebug, and Makefile targets
+alwaysApply: true
+---
+
+# Docker and Makefile
+
+## Environment
+
+- Custom Compose stack: nginx, php-fpm, MySQL, Adminer, Mailpit (not Sail)
+- App URL: `http://laravel-bill-tracker.localhost` (`APP_URL` matches; nginx on port 80)
+- Adminer: `http://localhost:8081` · Mailpit UI: `http://localhost:8025`
+- In-container hosts: DB `mysql`, mail `mailpit`
+
+## Xdebug
+
+- Installed in the PHP image; **off by default** after `make up`
+- Toggle with `make xdebug-on` / `make xdebug-off` (reload PHP-FPM; no image rebuild)
+- Do not use trigger-only mode as the primary workflow
+
+## Makefile (prefer these)
+
+| Target | Purpose |
+|--------|---------|
+| `make up` / `make down` | Start / stop the stack |
+| `make xdebug-on` / `make xdebug-off` | Toggle Xdebug |
+| `make frontend` | npm install + production build |
+| `make pint` / `make phpstan` / `make phpmd` / `make qa` | Style and static analysis |
+| `make test` / `make test-unit` / `make test-coverage` | PHPUnit |
+| `make artisan cmd="…"` | Artisan in the php container |
+| `make composer cmd="…"` | Composer in the php container |
+| `make php cmd="…"` | Raw PHP in the php container |

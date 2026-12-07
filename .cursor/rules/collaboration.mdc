@@ -1,0 +1,25 @@
+---
+description: Agent collaboration, CLI ownership, language, and git habits
+alwaysApply: true
+---
+
+# Collaboration
+
+- Prefer small, incremental changes. Ask before large architectural shifts.
+- Explain important Laravel tradeoffs briefly in chat when introducing a new concept; keep committed docs professional and product-focused.
+- Do not use Superpowers or similar autonomous TDD/plugin workflows.
+- Commit only when the user asks. Commit messages in English.
+
+## Language
+
+- Chat with the user: Polish is fine.
+- Everything in the repo is English: rules, README, comments, Makefile help, commits, and **application UI copy**.
+
+## CLI ownership
+
+- Never run `php`, `composer`, or `artisan` for the user (including via `docker compose exec`).
+- Print ready-to-run commands instead, preferring Makefile wrappers, e.g.:
+  - `make artisan cmd="migrate"`
+  - `make composer cmd="require --dev larastan/larastan"`
+  - `make php cmd="-v"`
+- Creating/editing project files is allowed. Run `make up` / container lifecycle only when the user asks (or explicitly confirms during setup).
