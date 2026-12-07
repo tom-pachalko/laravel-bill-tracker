@@ -1,34 +1,20 @@
 <?php
 
-declare(strict_types=1);
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 
-header('Content-Type: text/html; charset=utf-8');
+define('LARAVEL_START', microtime(true));
 
-$phpVersion = PHP_VERSION;
-$xdebugMode = ini_get('xdebug.mode');
-// Xdebug 3 often reports an empty string when mode=off.
-$xdebugMode = ($xdebugMode === false || $xdebugMode === '') ? 'off' : $xdebugMode;
-$serverName = $_SERVER['SERVER_NAME'] ?? 'unknown';
+// Determine if the application is in maintenance mode...
+if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
+    require $maintenance;
+}
 
-echo <<<HTML
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <title>Laravel Bill Tracker — Docker</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
-        code { background: #f4f4f5; padding: 0.1rem 0.35rem; border-radius: 0.25rem; }
-    </style>
-</head>
-<body>
-    <h1>Docker stack is up</h1>
-    <p>Placeholder page until the Laravel application is installed.</p>
-    <ul>
-        <li>Host: <code>{$serverName}</code></li>
-        <li>PHP: <code>{$phpVersion}</code></li>
-        <li>Xdebug mode: <code>{$xdebugMode}</code></li>
-    </ul>
-</body>
-</html>
-HTML;
+// Register the Composer autoloader...
+require __DIR__.'/../vendor/autoload.php';
+
+// Bootstrap Laravel and handle the request...
+/** @var Application $app */
+$app = require_once __DIR__.'/../bootstrap/app.php';
+
+$app->handleRequest(Request::capture());
