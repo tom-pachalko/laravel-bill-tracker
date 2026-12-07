@@ -17,9 +17,17 @@ alwaysApply: true
 
 ## CLI ownership
 
-- Never run `php`, `composer`, or `artisan` for the user (including via `docker compose exec`).
-- Print ready-to-run commands instead, preferring Makefile wrappers, e.g.:
-  - `make artisan cmd="migrate"`
-  - `make composer cmd="require --dev larastan/larastan"`
-  - `make php cmd="-v"`
+- Never run `php`, `composer`, or `artisan` for the user (including via `docker compose exec`) unless they explicitly ask you to run them.
+- Always surface commands **prominently** in chat so the user can copy and run them — prefer a short labeled block, e.g.:
+
+  **Run:**
+  ```bash
+  make artisan cmd="migrate"
+  ```
+
+- Prefer Makefile wrappers:
+  - `make artisan cmd="…"`
+  - `make composer cmd="…"`
+  - `make php cmd="…"`
+- If the user asked you to execute CLI, still list the exact commands you ran in that same prominent style.
 - Creating/editing project files is allowed. Run `make up` / container lifecycle only when the user asks (or explicitly confirms during setup).
