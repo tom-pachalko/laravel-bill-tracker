@@ -9,6 +9,8 @@ class SubscriptionPolicy
 {
     /**
      * Determine whether the user can see the subscriptions list.
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function viewAny(User $user): bool
     {
@@ -25,6 +27,8 @@ class SubscriptionPolicy
 
     /**
      * Determine whether the user can create subscriptions.
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function create(User $user): bool
     {
