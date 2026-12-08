@@ -8,7 +8,16 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property string $name
+ * @property string $amount
+ * @property string $currency
+ * @property SubscriptionInterval $interval
+ * @property Carbon $next_payment_on
+ * @property int $user_id
+ */
 #[Fillable(['name', 'amount', 'currency', 'interval', 'next_payment_on'])]
 class Subscription extends Model
 {
