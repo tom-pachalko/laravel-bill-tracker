@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,7 +16,7 @@ class PaymentReminderMail extends Mailable
     use Queueable, SerializesModels;
 
     /**
-     * @param  Collection<int, \App\Models\Subscription>  $subscriptions
+     * @param  Collection<int, Subscription>  $subscriptions
      */
     public function __construct(
         public User $user,
