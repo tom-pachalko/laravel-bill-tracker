@@ -20,6 +20,27 @@ List all Make targets:
 make help
 ```
 
+## Payment reminders (Mail + scheduler)
+
+Subscriptions with `next_payment_on` equal to **tomorrow** trigger a digest email to the owner. Mail is sent synchronously to Mailpit (no queue worker).
+
+Preview captured mail:
+
+- UI: [http://localhost:8025](http://localhost:8025)
+
+Run the Laravel scheduler inside Docker (checks due tasks every minute; reminders are registered for `08:00`):
+
+```bash
+make schedule-work
+```
+
+One-shot options for a manual demo:
+
+```bash
+make artisan cmd="schedule:run"
+make artisan cmd="subscriptions:send-payment-reminders"
+```
+
 ## Quality and tests
 
 Static analysis and style are gated by Make. PHPUnit uses SQLite in memory (`phpunit.xml`).
@@ -34,6 +55,7 @@ Static analysis and style are gated by Make. PHPUnit uses SQLite in memory (`php
 | `make test` | All PHPUnit suites |
 | `make test-unit` | Unit suite only |
 | `make test-coverage` | HTML coverage under `coverage/` (PCOV; gitignored) |
+| `make schedule-work` | Foreground `schedule:work` (payment reminders) |
 
 ```bash
 make qa
