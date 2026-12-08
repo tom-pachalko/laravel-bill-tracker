@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\SubscriptionInterval;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable(['name', 'amount', 'currency', 'interval', 'next_payment_on'])]
+class Subscription extends Model
+{
+    /** @use HasFactory<\Database\Factories\SubscriptionFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'decimal:2',
+            'interval' => SubscriptionInterval::class,
+            'next_payment_on' => 'date',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Amount normalized to a monthly figure (yearly ÷ 12).
+     */
+    public function monthlyAmount(): string
+    {
+        $amount = (string) $this->amount;
+
+        if ($this->interval === SubscriptionInterval::Yearly) {
+            return bcdiv($amount, '12', 2);
+        }
+
+        return bcadd($amount, '0', 2);
+    }
+}
