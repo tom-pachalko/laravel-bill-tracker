@@ -104,6 +104,17 @@
                                                 @endif
                                             </td>
                                             <td class="py-3 text-right space-x-3">
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('subscriptions.payments.store', $subscription) }}"
+                                                    class="inline"
+                                                    onsubmit="return confirm('Mark this subscription as paid?');"
+                                                >
+                                                    @csrf
+                                                    <button type="submit" class="text-gray-800 hover:text-gray-600">
+                                                        Mark paid
+                                                    </button>
+                                                </form>
                                                 <a
                                                     href="{{ route('subscriptions.edit', $subscription) }}"
                                                     class="text-indigo-600 hover:text-indigo-500"
