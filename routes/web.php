@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SubscriptionPaymentController;
 use App\Http\Controllers\TagController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('subscriptions', SubscriptionController::class)
         ->except(['show']);
+
+    Route::post('subscriptions/{subscription}/payments', [SubscriptionPaymentController::class, 'store'])
+        ->name('subscriptions.payments.store');
 
     Route::resource('tags', TagController::class)
         ->except(['show']);

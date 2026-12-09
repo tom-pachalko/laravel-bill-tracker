@@ -64,7 +64,10 @@ class SubscriptionController extends Controller
     {
         $this->authorize('update', $subscription);
 
-        $subscription->load('tags');
+        $subscription->load([
+            'tags',
+            'payments' => fn ($query) => $query->orderByDesc('covers_on')->orderByDesc('id'),
+        ]);
         $availableTags = $request->user()->tags()->orderBy('name')->get();
 
         return view('subscriptions.edit', compact('subscription', 'availableTags'));
