@@ -42,6 +42,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<Tag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
+    }
+
+    /**
      * Sum of subscription amounts normalized to a monthly figure (PLN).
      */
     public function estimatedMonthlyTotal(): string
