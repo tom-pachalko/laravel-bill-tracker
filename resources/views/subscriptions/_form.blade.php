@@ -3,6 +3,14 @@
 
     /** @var \App\Models\Subscription|null $subscription */
     $subscription = $subscription ?? null;
+
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Tag> $availableTags */
+    $availableTags = $availableTags ?? collect();
+
+    $selectedTagIds = collect(old(
+        'tags',
+        $subscription !== null ? $subscription->tags->pluck('id')->all() : []
+    ))->map(fn ($id) => (int) $id);
 @endphp
 
 <div>
@@ -65,4 +73,32 @@
         required
     />
     <x-input-error class="mt-2" :messages="$errors->get('next_payment_on')" />
+</div>
+
+<div class="mt-4">
+    <x-input-label value="Tags" />
+    @if ($availableTags->isEmpty())
+        <p class="mt-1 text-sm text-gray-600">
+            No tags yet.
+            <a href="{{ route('tags.create') }}" class="underline text-gray-800 hover:text-gray-600">
+                Create a tag
+            </a>.
+        </p>
+    @else
+        <div class="mt-2 space-y-2">
+            @foreach ($availableTags as $tag)
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input
+                        type="checkbox"
+                        name="tags[]"
+                        value="{{ $tag->id }}"
+                        class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                        @checked($selectedTagIds->contains($tag->id))
+                    >
+                    <span>{{ $tag->name }}</span>
+                </label>
+            @endforeach
+        </div>
+    @endif
+    <x-input-error class="mt-2" :messages="$errors->get('tags')" />
 </div>

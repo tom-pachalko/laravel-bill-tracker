@@ -18,22 +18,28 @@ class SubscriptionController extends Controller
     {
         $this->authorize('viewAny', Subscription::class);
 
-        $subscriptions = $request->user()
-            ->subscriptions()
-            ->orderBy('next_payment_on')
-            ->get();
+        $user = $request->user();
 
-        return view('subscriptions.index', compact('subscriptions'));
+        [
+            'subscriptions' => $subscriptions,
+            'selectedTag' => $selectedTag,
+        ] = $user->subscriptionIndex($request->integer('tag') ?: null);
+
+        $filterTags = $user->tags()->orderBy('name')->get();
+
+        return view('subscriptions.index', compact('subscriptions', 'filterTags', 'selectedTag'));
     }
 
     /**
      * Show the form for creating a new subscription.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Subscription::class);
 
-        return view('subscriptions.create');
+        $availableTags = $request->user()->tags()->orderBy('name')->get();
+
+        return view('subscriptions.create', compact('availableTags'));
     }
 
     /**
@@ -43,7 +49,8 @@ class SubscriptionController extends Controller
     {
         $this->authorize('create', Subscription::class);
 
-        $request->user()->subscriptions()->create($request->subscriptionAttributes());
+        $subscription = $request->user()->subscriptions()->create($request->subscriptionAttributes());
+        $subscription->tags()->sync($request->tagIds());
 
         return redirect()
             ->route('subscriptions.index')
@@ -53,11 +60,14 @@ class SubscriptionController extends Controller
     /**
      * Show the form for editing the subscription.
      */
-    public function edit(Subscription $subscription): View
+    public function edit(Request $request, Subscription $subscription): View
     {
         $this->authorize('update', $subscription);
 
-        return view('subscriptions.edit', compact('subscription'));
+        $subscription->load('tags');
+        $availableTags = $request->user()->tags()->orderBy('name')->get();
+
+        return view('subscriptions.edit', compact('subscription', 'availableTags'));
     }
 
     /**
@@ -68,6 +78,7 @@ class SubscriptionController extends Controller
         $this->authorize('update', $subscription);
 
         $subscription->update($request->subscriptionAttributes());
+        $subscription->tags()->sync($request->tagIds());
 
         return redirect()
             ->route('subscriptions.index')
