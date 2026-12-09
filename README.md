@@ -9,6 +9,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, schedule
 - **Public landing** with clear CTAs into login / registration
 - **Auth (Laravel Breeze)** — register, login, logout, email verification, password reset
 - **Subscription CRUD** — create, list, edit, and delete your own bills only
+- **Mark paid + payment history** — one click records a payment (and catch-up rows for overdue periods), advances `next_payment_on`, and lists history on edit
 - **User-owned tags** — many-to-many with subscriptions; tag CRUD, attach on create/edit, filter the list with `?tag=`
 - **Ownership enforcement** — Laravel Policies (`user_id`); other users’ records return 403
 - **Form Requests** — validated input; currency fixed to **PLN** in the MVP
@@ -28,7 +29,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, schedule
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), Form Requests, Policies, Blade layouts & components, flash messages, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), Form Requests, Policies, Blade layouts & components, flash messages, DB transactions, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -72,7 +73,7 @@ Inspect messages in [Mailpit](http://localhost:8025).
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage of the MVP includes Feature tests for auth gates, CRUD + policies, validation, dashboard aggregations, and `Mail::fake()` reminder assertions, plus a Unit test for monthly amount normalization.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, tags, mark paid / payment history, validation, dashboard aggregations, and `Mail::fake()` reminder assertions, plus Unit tests for monthly amount normalization and mark-paid catch-up date logic.
 
 ```bash
 make qa
