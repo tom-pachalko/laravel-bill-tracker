@@ -49,15 +49,15 @@ class SubscriptionPaymentTest extends TestCase
             ->assertRedirect(route('subscriptions.index'))
             ->assertSessionHas('status', 'Payment recorded.');
 
-        $this->assertDatabaseHas('subscription_payments', [
-            'subscription_id' => $subscription->id,
-            'covers_on' => '2026-06-15',
-            'paid_on' => '2026-06-15',
-            'amount' => '49.99',
-            'currency' => 'PLN',
-        ]);
+        $subscription->refresh();
+        $payment = $subscription->payments()->first();
 
-        $this->assertSame('2026-07-15', $subscription->fresh()->next_payment_on->toDateString());
+        $this->assertNotNull($payment);
+        $this->assertSame('2026-06-15', $payment->covers_on->toDateString());
+        $this->assertSame('2026-06-15', $payment->paid_on->toDateString());
+        $this->assertSame('49.99', $payment->amount);
+        $this->assertSame('PLN', $payment->currency);
+        $this->assertSame('2026-07-15', $subscription->next_payment_on->toDateString());
     }
 
     public function test_user_cannot_mark_another_users_subscription_as_paid(): void
