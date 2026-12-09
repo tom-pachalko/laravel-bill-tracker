@@ -9,11 +9,12 @@ Built as a production-shaped Laravel app with auth, ownership policies, schedule
 - **Public landing** with clear CTAs into login / registration
 - **Auth (Laravel Breeze)** — register, login, logout, email verification, password reset
 - **Subscription CRUD** — create, list, edit, and delete your own bills only
+- **User-owned tags** — many-to-many with subscriptions; tag CRUD, attach on create/edit, filter the list with `?tag=`
 - **Ownership enforcement** — Laravel Policies (`user_id`); other users’ records return 403
 - **Form Requests** — validated input; currency fixed to **PLN** in the MVP
 - **Dashboard** — estimated monthly total (yearly amounts ÷ 12 via bcmath) and upcoming payments
 - **Payment reminders** — daily scheduled Artisan command emails a digest when `next_payment_on` is tomorrow (captured in Mailpit locally)
-- **Seeded demo data** — ready-to-browse subscriptions after migrate + seed
+- **Seeded demo data** — ready-to-browse subscriptions and tags after migrate + seed
 
 ## Stack
 
@@ -27,7 +28,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, schedule
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Form Requests, Policies, Blade layouts & components, flash messages, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), Form Requests, Policies, Blade layouts & components, flash messages, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 

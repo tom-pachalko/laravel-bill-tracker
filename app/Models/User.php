@@ -42,6 +42,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<Tag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
+    }
+
+    /**
      * Sum of subscription amounts normalized to a monthly figure (PLN).
      */
     public function estimatedMonthlyTotal(): string
@@ -64,5 +72,42 @@ class User extends Authenticatable implements MustVerifyEmail
             ->orderBy('next_payment_on')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Subscriptions for the index page, optionally filtered by an owned tag.
+     *
+     * Unknown or foreign tag ids yield an empty list.
+     *
+     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
+     */
+    public function subscriptionIndex(?int $tagId = null): array
+    {
+        $selectedTag = $tagId !== null
+            ? $this->tags()->whereKey($tagId)->first()
+            : null;
+
+        if ($tagId !== null && $selectedTag === null) {
+            return [
+                'subscriptions' => collect(),
+                'selectedTag' => null,
+            ];
+        }
+
+        $query = $this->subscriptions()
+            ->with('tags')
+            ->orderBy('next_payment_on');
+
+        if ($selectedTag !== null) {
+            $query->whereHas(
+                'tags',
+                fn ($tags) => $tags->where('tags.id', $selectedTag->id)
+            );
+        }
+
+        return [
+            'subscriptions' => $query->get(),
+            'selectedTag' => $selectedTag,
+        ];
     }
 }

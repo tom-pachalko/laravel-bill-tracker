@@ -18,6 +18,9 @@
                     <x-nav-link :href="route('subscriptions.index')" :active="request()->routeIs('subscriptions.*')">
                         Subscriptions
                     </x-nav-link>
+                    <x-nav-link :href="route('tags.index')" :active="request()->routeIs('tags.*')">
+                        Tags
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -75,6 +78,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('subscriptions.index')" :active="request()->routeIs('subscriptions.*')">
                 Subscriptions
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('tags.index')" :active="request()->routeIs('tags.*')">
+                Tags
             </x-responsive-nav-link>
         </div>
 

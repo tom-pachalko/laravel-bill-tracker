@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Subscription;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -27,29 +28,38 @@ class DatabaseSeeder extends Seeder
         );
 
         $user->subscriptions()->delete();
+        $user->tags()->delete();
 
-        Subscription::factory()->for($user)->monthly()->create([
+        $entertainment = Tag::factory()->for($user)->create(['name' => 'entertainment']);
+        $software = Tag::factory()->for($user)->create(['name' => 'software']);
+        $work = Tag::factory()->for($user)->create(['name' => 'work']);
+
+        $netflix = Subscription::factory()->for($user)->monthly()->create([
             'name' => 'Netflix',
             'amount' => '49.99',
             'next_payment_on' => now()->addDays(5)->toDateString(),
         ]);
+        $netflix->tags()->attach($entertainment);
 
-        Subscription::factory()->for($user)->monthly()->create([
+        $spotify = Subscription::factory()->for($user)->monthly()->create([
             'name' => 'Spotify',
             'amount' => '29.99',
             'next_payment_on' => now()->addDays(12)->toDateString(),
         ]);
+        $spotify->tags()->attach($entertainment);
 
-        Subscription::factory()->for($user)->yearly()->create([
+        $adobe = Subscription::factory()->for($user)->yearly()->create([
             'name' => 'Adobe Creative Cloud',
             'amount' => '1299.00',
             'next_payment_on' => now()->addMonths(2)->toDateString(),
         ]);
+        $adobe->tags()->attach([$software->id, $work->id]);
 
-        Subscription::factory()->for($user)->monthly()->create([
+        $github = Subscription::factory()->for($user)->monthly()->create([
             'name' => 'GitHub Pro',
             'amount' => '16.00',
             'next_payment_on' => now()->addDay()->toDateString(),
         ]);
+        $github->tags()->attach([$software->id, $work->id]);
     }
 }

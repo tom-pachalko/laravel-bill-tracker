@@ -21,15 +21,55 @@
                 </div>
             @endif
 
+            @if ($filterTags->isNotEmpty())
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                    <div class="p-4 text-sm text-gray-700 flex flex-wrap items-center gap-2">
+                        <span class="text-gray-500">Filter by tag:</span>
+                        <a
+                            href="{{ route('subscriptions.index') }}"
+                            @class([
+                                'underline',
+                                'text-gray-900 font-medium' => $selectedTag === null,
+                                'text-gray-600 hover:text-gray-900' => $selectedTag !== null,
+                            ])
+                        >
+                            All
+                        </a>
+                        @foreach ($filterTags as $filterTag)
+                            <a
+                                href="{{ route('subscriptions.index', ['tag' => $filterTag->id]) }}"
+                                @class([
+                                    'underline',
+                                    'text-gray-900 font-medium' => $selectedTag?->is($filterTag),
+                                    'text-gray-600 hover:text-gray-900' => ! $selectedTag?->is($filterTag),
+                                ])
+                            >
+                                {{ $filterTag->name }}
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     @if ($subscriptions->isEmpty())
-                        <p class="text-gray-600">
-                            You have no subscriptions yet.
-                            <a href="{{ route('subscriptions.create') }}" class="underline text-gray-800 hover:text-gray-600">
-                                Add your first one
-                            </a>.
-                        </p>
+                        @if ($selectedTag)
+                            <p class="text-gray-600">
+                                No subscriptions with the tag
+                                <span class="font-medium text-gray-800">{{ $selectedTag->name }}</span>.
+                                <a href="{{ route('subscriptions.index') }}" class="underline text-gray-800 hover:text-gray-600">
+                                    Clear filter
+                                </a>.
+                            </p>
+                        @else
+                            <p class="text-gray-600">
+                                You have no subscriptions yet.
+                                <a href="{{ route('subscriptions.create') }}" class="underline text-gray-800 hover:text-gray-600">
+                                    Add your first one
+                                </a>.
+                            </p>
+                        @endif
                     @else
                         <div class="overflow-x-auto">
                             <table class="min-w-full text-sm text-left">
@@ -39,6 +79,7 @@
                                         <th class="py-2 pr-4 font-medium">Amount</th>
                                         <th class="py-2 pr-4 font-medium">Interval</th>
                                         <th class="py-2 pr-4 font-medium">Next payment</th>
+                                        <th class="py-2 pr-4 font-medium">Tags</th>
                                         <th class="py-2 font-medium text-right">Actions</th>
                                     </tr>
                                 </thead>
@@ -49,6 +90,19 @@
                                             <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency }}</td>
                                             <td class="py-3 pr-4 capitalize">{{ $subscription->interval->value }}</td>
                                             <td class="py-3 pr-4">{{ $subscription->next_payment_on->format('Y-m-d') }}</td>
+                                            <td class="py-3 pr-4">
+                                                @if ($subscription->tags->isEmpty())
+                                                    <span class="text-gray-400">—</span>
+                                                @else
+                                                    <div class="flex flex-wrap gap-1">
+                                                        @foreach ($subscription->tags as $tag)
+                                                            <span class="inline-block rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
+                                                                {{ $tag->name }}
+                                                            </span>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            </td>
                                             <td class="py-3 text-right space-x-3">
                                                 <a
                                                     href="{{ route('subscriptions.edit', $subscription) }}"
