@@ -87,7 +87,7 @@
                                     @foreach ($subscriptions as $subscription)
                                         <tr>
                                             <td class="py-3 pr-4 font-medium text-gray-900">{{ $subscription->name }}</td>
-                                            <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency }}</td>
+                                            <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency->value }}</td>
                                             <td class="py-3 pr-4 capitalize">{{ $subscription->interval->value }}</td>
                                             <td class="py-3 pr-4">{{ $subscription->next_payment_on->format('Y-m-d') }}</td>
                                             <td class="py-3 pr-4">

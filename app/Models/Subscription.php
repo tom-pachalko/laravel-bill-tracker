@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
 use App\Support\MoneyFactory;
 use Database\Factories\SubscriptionFactory;
@@ -20,7 +21,7 @@ use RuntimeException;
 /**
  * @property string $name
  * @property string $amount
- * @property string $currency
+ * @property Currency $currency
  * @property SubscriptionInterval $interval
  * @property Carbon $next_payment_on
  * @property int $user_id
@@ -38,6 +39,7 @@ class Subscription extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'currency' => Currency::class,
             'interval' => SubscriptionInterval::class,
             'next_payment_on' => 'date',
         ];
@@ -72,7 +74,7 @@ class Subscription extends Model
      */
     public function monthlyAmount(): Money
     {
-        $amount = MoneyFactory::of((string) $this->amount, $this->currency);
+        $amount = MoneyFactory::of((string) $this->amount, $this->currency->value);
 
         if ($this->interval === SubscriptionInterval::Yearly) {
             return $amount->divide(12);
@@ -113,7 +115,7 @@ class Subscription extends Model
                     'covers_on' => $this->next_payment_on->toDateString(),
                     'paid_on' => $today->toDateString(),
                     'amount' => $this->amount,
-                    'currency' => $this->currency,
+                    'currency' => $this->currency->value,
                 ]));
 
                 $this->addOneBillingPeriod();

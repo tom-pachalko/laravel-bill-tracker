@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
 use App\Models\Subscription;
 use App\Models\User;
@@ -39,7 +40,7 @@ class SubscriptionTest extends TestCase
         ]);
 
         $this->assertSame(SubscriptionInterval::Monthly, $subscription->interval);
-        $this->assertSame('PLN', $subscription->currency);
+        $this->assertSame(Currency::Pln, $subscription->currency);
         $this->assertSame('16.00', $subscription->amount);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
 use App\Models\Subscription;
 use App\Models\User;
@@ -49,6 +50,7 @@ class SubscriptionCrudTest extends TestCase
         $response = $this->actingAs($user)->post(route('subscriptions.store'), [
             'name' => 'Spotify',
             'amount' => '29.99',
+            'currency' => Currency::Eur->value,
             'interval' => SubscriptionInterval::Monthly->value,
             'next_payment_on' => now()->addDays(7)->toDateString(),
         ]);
@@ -61,7 +63,7 @@ class SubscriptionCrudTest extends TestCase
             'user_id' => $user->id,
             'name' => 'Spotify',
             'amount' => '29.99',
-            'currency' => 'PLN',
+            'currency' => Currency::Eur->value,
             'interval' => SubscriptionInterval::Monthly->value,
         ]);
     }
@@ -72,13 +74,28 @@ class SubscriptionCrudTest extends TestCase
 
         $response = $this->actingAs($user)->post(route('subscriptions.store'), []);
 
-        $response->assertSessionHasErrors(['name', 'amount', 'interval', 'next_payment_on']);
+        $response->assertSessionHasErrors(['name', 'amount', 'currency', 'interval', 'next_payment_on']);
+    }
+
+    public function test_store_rejects_unsupported_currency(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('subscriptions.store'), [
+            'name' => 'Spotify',
+            'amount' => '29.99',
+            'currency' => 'GBP',
+            'interval' => SubscriptionInterval::Monthly->value,
+            'next_payment_on' => now()->addDays(7)->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors(['currency']);
     }
 
     public function test_user_can_update_their_subscription(): void
     {
         $user = User::factory()->create();
-        $subscription = Subscription::factory()->for($user)->monthly()->create([
+        $subscription = Subscription::factory()->for($user)->monthly()->pln()->create([
             'name' => 'Old Name',
             'amount' => '10.00',
         ]);
@@ -86,6 +103,7 @@ class SubscriptionCrudTest extends TestCase
         $response = $this->actingAs($user)->put(route('subscriptions.update', $subscription), [
             'name' => 'New Name',
             'amount' => '42.50',
+            'currency' => Currency::Usd->value,
             'interval' => SubscriptionInterval::Yearly->value,
             'next_payment_on' => now()->addMonth()->toDateString(),
         ]);
@@ -99,7 +117,7 @@ class SubscriptionCrudTest extends TestCase
         $this->assertSame('New Name', $subscription->name);
         $this->assertSame('42.50', $subscription->amount);
         $this->assertSame(SubscriptionInterval::Yearly, $subscription->interval);
-        $this->assertSame('PLN', $subscription->currency);
+        $this->assertSame(Currency::Usd, $subscription->currency);
     }
 
     public function test_user_cannot_update_another_users_subscription(): void
@@ -112,6 +130,7 @@ class SubscriptionCrudTest extends TestCase
         $response = $this->actingAs($user)->put(route('subscriptions.update', $subscription), [
             'name' => 'Hacked',
             'amount' => '1.00',
+            'currency' => Currency::Pln->value,
             'interval' => SubscriptionInterval::Monthly->value,
             'next_payment_on' => now()->addDays(3)->toDateString(),
         ]);

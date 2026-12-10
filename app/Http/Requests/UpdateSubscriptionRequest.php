@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,6 +27,7 @@ class UpdateSubscriptionRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'currency' => ['required', Rule::enum(Currency::class)],
             'interval' => ['required', Rule::enum(SubscriptionInterval::class)],
             'next_payment_on' => ['required', 'date', 'after_or_equal:today'],
             'tags' => ['nullable', 'array'],
@@ -39,16 +41,13 @@ class UpdateSubscriptionRequest extends FormRequest
     }
 
     /**
-     * Validated subscription fields plus fixed MVP currency.
+     * Validated subscription fields ready for persistence.
      *
-     * @return array{name: string, amount: mixed, interval: mixed, next_payment_on: mixed, currency: string}
+     * @return array{name: string, amount: mixed, currency: mixed, interval: mixed, next_payment_on: mixed}
      */
     public function subscriptionAttributes(): array
     {
-        return [
-            ...$this->safe()->only(['name', 'amount', 'interval', 'next_payment_on']),
-            'currency' => 'PLN',
-        ];
+        return $this->safe()->only(['name', 'amount', 'currency', 'interval', 'next_payment_on']);
     }
 
     /**

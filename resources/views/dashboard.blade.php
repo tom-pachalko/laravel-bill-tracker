@@ -80,7 +80,7 @@
                                                     {{ $subscription->name }}
                                                 </a>
                                             </td>
-                                            <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency }}</td>
+                                            <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency->value }}</td>
                                             <td class="py-3 pr-4 capitalize">{{ $subscription->interval->value }}</td>
                                             <td class="py-3">{{ $subscription->next_payment_on->format('Y-m-d') }}</td>
                                         </tr>
