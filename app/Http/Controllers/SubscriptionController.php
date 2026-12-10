@@ -20,11 +20,14 @@ class SubscriptionController extends Controller
 
         $user = $request->user();
         $trashed = $request->boolean('trashed');
+        $tagId = $request->integer('tag') ?: null;
 
         [
             'subscriptions' => $subscriptions,
             'selectedTag' => $selectedTag,
-        ] = $user->subscriptionIndex($request->integer('tag') ?: null, $trashed);
+        ] = $trashed
+            ? $user->subscriptionTrashIndex($tagId)
+            : $user->subscriptionIndex($tagId);
 
         $filterTags = $user->tags()->orderBy('name')->get();
 

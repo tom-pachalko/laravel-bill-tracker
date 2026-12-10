@@ -8,7 +8,8 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 
 - **Public landing** with clear CTAs into login / registration
 - **Auth (Laravel Breeze)** — register, login, logout, email verification, password reset
-- **Subscription CRUD** — create, list, edit, and delete your own bills only
+- **Subscription CRUD** — create, list, edit, and soft-delete your own bills only
+- **Soft deletes** — deleted subscriptions go to Trash (`?trashed=1`) and can be restored; payment history rows are kept
 - **Multi-currency (PLN / EUR / USD)** — choose currency on each subscription; amounts stay in native currency on lists and payment history
 - **NBP exchange rates** — daily Table A mid rates stored locally; dashboard estimated monthly total converted to **PLN** (with a rates-as-of footnote)
 - **Money value objects** — `moneyphp/money` for monthly normalization and FX math (no raw bcmath in app code)
@@ -33,7 +34,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), Form Requests, Policies, Blade layouts & components, flash messages, DB transactions, HTTP client (`Http::fake` in tests), Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, DB transactions, HTTP client (`Http::fake` in tests), Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -89,7 +90,7 @@ Inspect messages in [Mailpit](http://localhost:8025).
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and `Mail::fake()` reminder assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and `Mail::fake()` reminder assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
 
 ```bash
 make qa
