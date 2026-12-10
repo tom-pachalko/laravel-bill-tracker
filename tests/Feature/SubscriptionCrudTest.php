@@ -147,8 +147,11 @@ class SubscriptionCrudTest extends TestCase
         $response = $this->actingAs($user)
             ->delete(route('subscriptions.destroy', $subscription));
 
-        $response->assertRedirect(route('subscriptions.index'));
-        $this->assertDatabaseMissing('subscriptions', ['id' => $subscription->id]);
+        $response
+            ->assertRedirect(route('subscriptions.index'))
+            ->assertSessionHas('status', 'Subscription moved to trash.');
+
+        $this->assertSoftDeleted($subscription);
     }
 
     public function test_user_cannot_delete_another_users_subscription(): void

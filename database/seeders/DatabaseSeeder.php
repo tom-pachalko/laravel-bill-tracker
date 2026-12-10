@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $user->subscriptions()->delete();
+        $user->subscriptions()->withTrashed()->forceDelete();
         $user->tags()->delete();
 
         $entertainment = Tag::factory()->for($user)->create(['name' => 'entertainment']);

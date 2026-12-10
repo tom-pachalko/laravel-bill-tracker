@@ -22,6 +22,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('subscriptions', SubscriptionController::class)
         ->except(['show']);
 
+    Route::post('subscriptions/{subscription}/restore', [SubscriptionController::class, 'restore'])
+        ->withTrashed()
+        ->name('subscriptions.restore');
+
     Route::post('subscriptions/{subscription}/payments', [SubscriptionPaymentController::class, 'store'])
         ->name('subscriptions.payments.store');
 

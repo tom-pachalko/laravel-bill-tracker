@@ -19,15 +19,19 @@ class SubscriptionController extends Controller
         $this->authorize('viewAny', Subscription::class);
 
         $user = $request->user();
+        $trashed = $request->boolean('trashed');
+        $tagId = $request->integer('tag') ?: null;
 
         [
             'subscriptions' => $subscriptions,
             'selectedTag' => $selectedTag,
-        ] = $user->subscriptionIndex($request->integer('tag') ?: null);
+        ] = $trashed
+            ? $user->subscriptionTrashIndex($tagId)
+            : $user->subscriptionIndex($tagId);
 
         $filterTags = $user->tags()->orderBy('name')->get();
 
-        return view('subscriptions.index', compact('subscriptions', 'filterTags', 'selectedTag'));
+        return view('subscriptions.index', compact('subscriptions', 'filterTags', 'selectedTag', 'trashed'));
     }
 
     /**
@@ -89,7 +93,7 @@ class SubscriptionController extends Controller
     }
 
     /**
-     * Remove the subscription.
+     * Soft-delete the subscription (move to trash).
      */
     public function destroy(Subscription $subscription): RedirectResponse
     {
@@ -99,6 +103,20 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('subscriptions.index')
-            ->with('status', 'Subscription deleted.');
+            ->with('status', 'Subscription moved to trash.');
+    }
+
+    /**
+     * Restore a soft-deleted subscription.
+     */
+    public function restore(Subscription $subscription): RedirectResponse
+    {
+        $this->authorize('restore', $subscription);
+
+        $subscription->restore();
+
+        return redirect()
+            ->route('subscriptions.index', ['trashed' => 1])
+            ->with('status', 'Subscription restored.');
     }
 }

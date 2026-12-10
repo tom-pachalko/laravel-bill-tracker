@@ -96,7 +96,7 @@
                         method="POST"
                         action="{{ route('subscriptions.destroy', $subscription) }}"
                         class="mt-4"
-                        onsubmit="return confirm('Delete this subscription?');"
+                        onsubmit="return confirm('Move this subscription to trash?');"
                     >
                         @csrf
                         @method('DELETE')
