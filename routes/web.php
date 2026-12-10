@@ -3,6 +3,8 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SubscriptionExportController;
+use App\Http\Controllers\SubscriptionImportController;
 use App\Http\Controllers\SubscriptionPaymentController;
 use App\Http\Controllers\TagController;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +20,12 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('subscriptions/export', SubscriptionExportController::class)
+        ->name('subscriptions.export');
+
+    Route::post('subscriptions/import', SubscriptionImportController::class)
+        ->name('subscriptions.import');
 
     Route::resource('subscriptions', SubscriptionController::class)
         ->except(['show']);

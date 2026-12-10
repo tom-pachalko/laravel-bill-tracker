@@ -23,6 +23,19 @@
                 </div>
             @endif
 
+            @if (session('import_errors'))
+                <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-md px-4 py-3 text-sm space-y-1">
+                    <p class="font-medium">Import notes</p>
+                    <ul class="list-disc list-inside">
+                        @foreach (session('import_errors') as $importError)
+                            <li>{{ $importError }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <x-input-error class="mb-0" :messages="$errors->get('file')" />
+
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-4 text-sm text-gray-700 flex flex-wrap items-center gap-3">
                     <a
@@ -45,6 +58,37 @@
                     >
                         Trash
                     </a>
+
+                    @unless ($trashed)
+                        <span class="text-gray-300">|</span>
+                        <a
+                            href="{{ route('subscriptions.export') }}"
+                            class="underline text-gray-800 hover:text-gray-600"
+                        >
+                            Export CSV
+                        </a>
+                        <form
+                            method="POST"
+                            action="{{ route('subscriptions.import') }}"
+                            enctype="multipart/form-data"
+                            class="inline-flex flex-wrap items-center gap-2"
+                        >
+                            @csrf
+                            <input
+                                type="file"
+                                name="file"
+                                accept=".csv,text/csv,text/plain"
+                                required
+                                class="text-sm text-gray-600"
+                            >
+                            <button
+                                type="submit"
+                                class="underline text-gray-800 hover:text-gray-600"
+                            >
+                                Import CSV
+                            </button>
+                        </form>
+                    @endunless
                 </div>
             </div>
 

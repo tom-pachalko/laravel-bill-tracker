@@ -10,6 +10,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 - **Auth (Laravel Breeze)** — register, login, logout, email verification, password reset
 - **Subscription CRUD** — create, list, edit, and soft-delete your own bills only
 - **Soft deletes** — deleted subscriptions go to Trash (`?trashed=1`) and can be restored; payment history rows are kept
+- **CSV import / export** — download active subscriptions or upload the same format (creates tags by name; invalid rows skipped)
 - **Multi-currency (PLN / EUR / USD)** — choose currency on each subscription; amounts stay in native currency on lists and payment history
 - **NBP exchange rates** — daily Table A mid rates stored locally; dashboard estimated monthly total converted to **PLN** (with a rates-as-of footnote)
 - **Money value objects** — `moneyphp/money` for monthly normalization and FX math (no raw bcmath in app code)
@@ -34,7 +35,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, DB transactions, HTTP client (`Http::fake` in tests), Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, HTTP client (`Http::fake` in tests), Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -61,6 +62,21 @@ After seeding:
 
 - **Email:** `test@example.com`
 - **Password:** `password`
+
+## CSV import / export
+
+On **Subscriptions → Active**: **Export CSV** downloads your active bills; **Import CSV** creates new rows from the same columns (soft-deleted subscriptions are not exported).
+
+```csv
+name,amount,currency,interval,next_payment_on,tags
+Netflix,49.99,PLN,monthly,2026-12-15,entertainment
+GitHub Pro,4.00,USD,monthly,2026-12-11,software|work
+```
+
+- `currency`: `PLN` | `EUR` | `USD`
+- `interval`: `monthly` | `yearly`
+- `tags`: optional names separated by `|` (created for you if missing)
+- Invalid rows are skipped; valid rows still import (summary flash + up to 10 notes)
 
 ## Exchange rates (NBP)
 
@@ -90,7 +106,7 @@ Inspect messages in [Mailpit](http://localhost:8025).
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and `Mail::fake()` reminder assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and `Mail::fake()` reminder assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
 
 ```bash
 make qa
