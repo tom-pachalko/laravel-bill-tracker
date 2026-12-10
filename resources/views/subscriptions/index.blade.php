@@ -2,14 +2,16 @@
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Subscriptions
+                {{ $trashed ? 'Trash' : 'Subscriptions' }}
             </h2>
-            <a
-                href="{{ route('subscriptions.create') }}"
-                class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
-            >
-                Add subscription
-            </a>
+            @unless ($trashed)
+                <a
+                    href="{{ route('subscriptions.create') }}"
+                    class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
+                >
+                    Add subscription
+                </a>
+            @endunless
         </div>
     </x-slot>
 
@@ -21,12 +23,37 @@
                 </div>
             @endif
 
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="p-4 text-sm text-gray-700 flex flex-wrap items-center gap-3">
+                    <a
+                        href="{{ route('subscriptions.index', array_filter(['tag' => $selectedTag?->id])) }}"
+                        @class([
+                            'underline',
+                            'text-gray-900 font-medium' => ! $trashed,
+                            'text-gray-600 hover:text-gray-900' => $trashed,
+                        ])
+                    >
+                        Active
+                    </a>
+                    <a
+                        href="{{ route('subscriptions.index', array_filter(['trashed' => 1, 'tag' => $selectedTag?->id])) }}"
+                        @class([
+                            'underline',
+                            'text-gray-900 font-medium' => $trashed,
+                            'text-gray-600 hover:text-gray-900' => ! $trashed,
+                        ])
+                    >
+                        Trash
+                    </a>
+                </div>
+            </div>
+
             @if ($filterTags->isNotEmpty())
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                     <div class="p-4 text-sm text-gray-700 flex flex-wrap items-center gap-2">
                         <span class="text-gray-500">Filter by tag:</span>
                         <a
-                            href="{{ route('subscriptions.index') }}"
+                            href="{{ route('subscriptions.index', array_filter(['trashed' => $trashed ? 1 : null])) }}"
                             @class([
                                 'underline',
                                 'text-gray-900 font-medium' => $selectedTag === null,
@@ -37,7 +64,7 @@
                         </a>
                         @foreach ($filterTags as $filterTag)
                             <a
-                                href="{{ route('subscriptions.index', ['tag' => $filterTag->id]) }}"
+                                href="{{ route('subscriptions.index', array_filter(['tag' => $filterTag->id, 'trashed' => $trashed ? 1 : null])) }}"
                                 @class([
                                     'underline',
                                     'text-gray-900 font-medium' => $selectedTag?->is($filterTag),
@@ -56,12 +83,17 @@
                     @if ($subscriptions->isEmpty())
                         @if ($selectedTag)
                             <p class="text-gray-600">
-                                No subscriptions with the tag
+                                No {{ $trashed ? 'trashed ' : '' }}subscriptions with the tag
                                 <span class="font-medium text-gray-800">{{ $selectedTag->name }}</span>.
-                                <a href="{{ route('subscriptions.index') }}" class="underline text-gray-800 hover:text-gray-600">
+                                <a
+                                    href="{{ route('subscriptions.index', array_filter(['trashed' => $trashed ? 1 : null])) }}"
+                                    class="underline text-gray-800 hover:text-gray-600"
+                                >
                                     Clear filter
                                 </a>.
                             </p>
+                        @elseif ($trashed)
+                            <p class="text-gray-600">Trash is empty.</p>
                         @else
                             <p class="text-gray-600">
                                 You have no subscriptions yet.
@@ -104,35 +136,48 @@
                                                 @endif
                                             </td>
                                             <td class="py-3 text-right space-x-3">
-                                                <form
-                                                    method="POST"
-                                                    action="{{ route('subscriptions.payments.store', $subscription) }}"
-                                                    class="inline"
-                                                    onsubmit="return confirm('Mark this subscription as paid?');"
-                                                >
-                                                    @csrf
-                                                    <button type="submit" class="text-gray-800 hover:text-gray-600">
-                                                        Mark paid
-                                                    </button>
-                                                </form>
-                                                <a
-                                                    href="{{ route('subscriptions.edit', $subscription) }}"
-                                                    class="text-indigo-600 hover:text-indigo-500"
-                                                >
-                                                    Edit
-                                                </a>
-                                                <form
-                                                    method="POST"
-                                                    action="{{ route('subscriptions.destroy', $subscription) }}"
-                                                    class="inline"
-                                                    onsubmit="return confirm('Delete this subscription?');"
-                                                >
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="text-red-600 hover:text-red-500">
-                                                        Delete
-                                                    </button>
-                                                </form>
+                                                @if ($trashed)
+                                                    <form
+                                                        method="POST"
+                                                        action="{{ route('subscriptions.restore', $subscription) }}"
+                                                        class="inline"
+                                                    >
+                                                        @csrf
+                                                        <button type="submit" class="text-indigo-600 hover:text-indigo-500">
+                                                            Restore
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <form
+                                                        method="POST"
+                                                        action="{{ route('subscriptions.payments.store', $subscription) }}"
+                                                        class="inline"
+                                                        onsubmit="return confirm('Mark this subscription as paid?');"
+                                                    >
+                                                        @csrf
+                                                        <button type="submit" class="text-gray-800 hover:text-gray-600">
+                                                            Mark paid
+                                                        </button>
+                                                    </form>
+                                                    <a
+                                                        href="{{ route('subscriptions.edit', $subscription) }}"
+                                                        class="text-indigo-600 hover:text-indigo-500"
+                                                    >
+                                                        Edit
+                                                    </a>
+                                                    <form
+                                                        method="POST"
+                                                        action="{{ route('subscriptions.destroy', $subscription) }}"
+                                                        class="inline"
+                                                        onsubmit="return confirm('Move this subscription to trash?');"
+                                                    >
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-red-600 hover:text-red-500">
+                                                            Delete
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach

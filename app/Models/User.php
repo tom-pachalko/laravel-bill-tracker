@@ -94,13 +94,13 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Subscriptions for the index page, optionally filtered by an owned tag.
+     * Subscriptions for the index page, optionally filtered by an owned tag or trash.
      *
      * Unknown or foreign tag ids yield an empty list.
      *
      * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
      */
-    public function subscriptionIndex(?int $tagId = null): array
+    public function subscriptionIndex(?int $tagId = null, bool $trashed = false): array
     {
         $selectedTag = $tagId !== null
             ? $this->tags()->whereKey($tagId)->first()
@@ -116,6 +116,10 @@ class User extends Authenticatable implements MustVerifyEmail
         $query = $this->subscriptions()
             ->with('tags')
             ->orderBy('next_payment_on');
+
+        if ($trashed) {
+            $query->onlyTrashed();
+        }
 
         if ($selectedTag !== null) {
             $query->whereHas(

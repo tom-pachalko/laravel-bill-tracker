@@ -51,6 +51,14 @@ class SubscriptionPolicy
         return $this->owns($user, $subscription);
     }
 
+    /**
+     * Determine whether the user can restore the subscription.
+     */
+    public function restore(User $user, Subscription $subscription): bool
+    {
+        return $this->owns($user, $subscription);
+    }
+
     private function owns(User $user, Subscription $subscription): bool
     {
         return $user->id === $subscription->user_id;
