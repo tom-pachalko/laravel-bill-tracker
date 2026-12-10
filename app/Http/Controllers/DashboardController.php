@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\MoneyFactory;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -13,7 +14,8 @@ class DashboardController extends Controller
         $user->load('subscriptions');
 
         return view('dashboard', [
-            'monthlyTotal' => $user->estimatedMonthlyTotal(),
+            'monthlyTotal' => MoneyFactory::format($user->estimatedMonthlyTotal()),
+            'ratesAsOf' => $user->exchangeRatesAsOf(),
             'subscriptionCount' => $user->subscriptions->count(),
             'upcomingSubscriptions' => $user->upcomingSubscriptions(),
         ]);

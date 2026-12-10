@@ -20,7 +20,9 @@ alwaysApply: true
 - Thin controllers; validate with Form Requests
 - Authorize ownership with Policies (`user_id`); users only see their own subscriptions
 - Prefer Eloquent, migrations, factories, and seeders over ad-hoc SQL
-- YAGNI: no Redis/Horizon/API/multi-currency unless explicitly requested
+- YAGNI: no Redis/Horizon unless explicitly requested
+- Money math via `moneyphp/money` (not raw bcmath); dashboard totals in PLN using stored NBP rates
+- Currencies limited to PLN/EUR/USD; no per-user display currency or historical FX on payments
 - Public routes: landing + auth; app features behind `auth`
 - UI strings and flash messages: English (recruiter-friendly portfolio)
 

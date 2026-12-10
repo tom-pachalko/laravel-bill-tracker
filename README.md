@@ -2,34 +2,38 @@
 
 A subscription and recurring-bill tracker: know what you pay each month and what is due next—without spreadsheets.
 
-Built as a production-shaped Laravel app with auth, ownership policies, scheduled email reminders, a custom Docker stack, static analysis, and PHPUnit.
+Built as a production-shaped Laravel app with auth, ownership policies, multi-currency totals (NBP rates), scheduled jobs, a custom Docker stack, static analysis, and PHPUnit.
 
 ## Features
 
 - **Public landing** with clear CTAs into login / registration
 - **Auth (Laravel Breeze)** — register, login, logout, email verification, password reset
 - **Subscription CRUD** — create, list, edit, and delete your own bills only
+- **Multi-currency (PLN / EUR / USD)** — choose currency on each subscription; amounts stay in native currency on lists and payment history
+- **NBP exchange rates** — daily Table A mid rates stored locally; dashboard estimated monthly total converted to **PLN** (with a rates-as-of footnote)
+- **Money value objects** — `moneyphp/money` for monthly normalization and FX math (no raw bcmath in app code)
 - **Mark paid + payment history** — one click records a payment (and catch-up rows for overdue periods), advances `next_payment_on`, and lists history on edit
 - **User-owned tags** — many-to-many with subscriptions; tag CRUD, attach on create/edit, filter the list with `?tag=`
 - **Ownership enforcement** — Laravel Policies (`user_id`); other users’ records return 403
-- **Form Requests** — validated input; currency fixed to **PLN** in the MVP
-- **Dashboard** — estimated monthly total (yearly amounts ÷ 12 via bcmath) and upcoming payments
+- **Form Requests** — validated input including currency enum
+- **Dashboard** — estimated monthly total in PLN and upcoming payments
 - **Payment reminders** — daily scheduled Artisan command emails a digest when `next_payment_on` is tomorrow (captured in Mailpit locally)
-- **Seeded demo data** — ready-to-browse subscriptions and tags after migrate + seed
+- **Seeded demo data** — ready-to-browse subscriptions (mixed currencies), tags, and static EUR/USD rates after migrate + seed
 
 ## Stack
 
 | Layer | Choice |
 |-------|--------|
-| Backend | Laravel 13, PHP 8.5, Eloquent |
+| Backend | Laravel 13, PHP 8.5, Eloquent, moneyphp/money |
 | UI | Blade, Tailwind CSS, Vite |
 | Auth | Laravel Breeze (Blade + PHPUnit) |
 | Database | MySQL 9 |
 | Mail | SMTP → Mailpit (local) |
+| FX | NBP public API (Table A) → `exchange_rates` |
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), Form Requests, Policies, Blade layouts & components, flash messages, DB transactions, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), Form Requests, Policies, Blade layouts & components, flash messages, DB transactions, HTTP client (`Http::fake` in tests), Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -57,6 +61,18 @@ After seeding:
 - **Email:** `test@example.com`
 - **Password:** `password`
 
+## Exchange rates (NBP)
+
+EUR and USD mid rates are seeded for offline demos, then refreshed from [NBP Table A](https://api.nbp.pl). The scheduler runs `rates:fetch-nbp` daily at **07:00** (before payment reminders at 08:00).
+
+```bash
+# Pull latest EUR/USD rates into exchange_rates
+make artisan cmd="rates:fetch-nbp"
+
+# Or run the full scheduler loop
+make schedule-work
+```
+
 ## Payment reminders
 
 Subscriptions due **tomorrow** produce one digest email per user (sync mail—no queue worker in v1).
@@ -65,7 +81,7 @@ Subscriptions due **tomorrow** produce one digest email per user (sync mail—no
 # Send reminders immediately (useful for demos)
 make artisan cmd="subscriptions:send-payment-reminders"
 
-# Or run the scheduler loop (registered daily at 08:00)
+# Or run the scheduler loop (rates 07:00, reminders 08:00)
 make schedule-work
 ```
 
@@ -73,7 +89,7 @@ Inspect messages in [Mailpit](http://localhost:8025).
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, tags, mark paid / payment history, validation, dashboard aggregations, and `Mail::fake()` reminder assertions, plus Unit tests for monthly amount normalization and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and `Mail::fake()` reminder assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
 
 ```bash
 make qa

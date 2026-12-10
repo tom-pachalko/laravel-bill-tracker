@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
 use App\Models\Subscription;
 use App\Models\Tag;
@@ -22,6 +23,7 @@ class SubscriptionTagTest extends TestCase
         $response = $this->actingAs($user)->post(route('subscriptions.store'), [
             'name' => 'ChatGPT Plus',
             'amount' => '80.00',
+            'currency' => Currency::Pln->value,
             'interval' => SubscriptionInterval::Monthly->value,
             'next_payment_on' => now()->addDays(3)->toDateString(),
             'tags' => [$work->id, $ai->id],
@@ -56,6 +58,7 @@ class SubscriptionTagTest extends TestCase
         $response = $this->actingAs($user)->put(route('subscriptions.update', $subscription), [
             'name' => 'Notion',
             'amount' => $subscription->amount,
+            'currency' => Currency::Pln->value,
             'interval' => SubscriptionInterval::Monthly->value,
             'next_payment_on' => now()->addDays(10)->toDateString(),
             'tags' => [$keep->id, $add->id],
@@ -79,6 +82,7 @@ class SubscriptionTagTest extends TestCase
         $response = $this->actingAs($user)->post(route('subscriptions.store'), [
             'name' => 'Spotify',
             'amount' => '29.99',
+            'currency' => Currency::Pln->value,
             'interval' => SubscriptionInterval::Monthly->value,
             'next_payment_on' => now()->addDays(7)->toDateString(),
             'tags' => [$foreignTag->id],

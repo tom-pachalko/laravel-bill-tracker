@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
+use App\Support\MoneyFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Money\Money;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -50,14 +53,30 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Sum of subscription amounts normalized to a monthly figure (PLN).
+     * Sum of subscription amounts normalized to a monthly figure in PLN.
      */
-    public function estimatedMonthlyTotal(): string
+    public function estimatedMonthlyTotal(): Money
     {
         return $this->subscriptions->reduce(
-            fn (string $carry, Subscription $subscription): string => bcadd($carry, $subscription->monthlyAmount(), 2),
-            '0.00',
+            fn (Money $carry, Subscription $subscription): Money => $carry->add($subscription->monthlyAmountInPln()),
+            MoneyFactory::zero('PLN'),
         );
+    }
+
+    /**
+     * Effective date for NBP rates used by non-PLN subscriptions, if any.
+     */
+    public function exchangeRatesAsOf(): ?Carbon
+    {
+        $foreignCodes = $this->subscriptions
+            ->pluck('currency')
+            ->unique()
+            ->reject(fn (Currency $currency): bool => $currency === Currency::Pln)
+            ->map(fn (Currency $currency): string => $currency->value)
+            ->values()
+            ->all();
+
+        return ExchangeRate::oldestEffectiveOn($foreignCodes);
     }
 
     /**

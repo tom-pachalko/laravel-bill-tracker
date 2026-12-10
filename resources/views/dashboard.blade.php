@@ -23,6 +23,11 @@
                             <p class="mt-1 text-2xl font-semibold text-gray-900">
                                 {{ $monthlyTotal }} PLN
                             </p>
+                            @if ($ratesAsOf)
+                                <p class="mt-1 text-xs text-gray-500">
+                                    Rates as of {{ $ratesAsOf->format('Y-m-d') }} (NBP)
+                                </p>
+                            @endif
                         </div>
                         <div class="sm:text-right">
                             <p class="text-sm text-gray-500">Subscriptions</p>
@@ -80,7 +85,7 @@
                                                     {{ $subscription->name }}
                                                 </a>
                                             </td>
-                                            <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency }}</td>
+                                            <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency->value }}</td>
                                             <td class="py-3 pr-4 capitalize">{{ $subscription->interval->value }}</td>
                                             <td class="py-3">{{ $subscription->next_payment_on->format('Y-m-d') }}</td>
                                         </tr>

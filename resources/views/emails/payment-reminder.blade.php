@@ -14,7 +14,7 @@
         @foreach ($subscriptions as $subscription)
             <li>
                 <strong>{{ $subscription->name }}</strong>
-                — {{ $subscription->amount }} {{ $subscription->currency }}
+                — {{ $subscription->amount }} {{ $subscription->currency->value }}
                 ({{ $subscription->interval->value }})
                 on {{ $subscription->next_payment_on->format('Y-m-d') }}
             </li>

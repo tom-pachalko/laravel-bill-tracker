@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
 use App\Models\Subscription;
 use App\Models\User;
@@ -30,7 +31,7 @@ class SubscriptionFactory extends Factory
                 'ChatGPT Plus',
             ]),
             'amount' => fake()->randomFloat(2, 9.99, 299.99),
-            'currency' => 'PLN',
+            'currency' => Currency::Pln,
             'interval' => fake()->randomElement(SubscriptionInterval::cases()),
             'next_payment_on' => fake()->dateTimeBetween('now', '+60 days')->format('Y-m-d'),
         ];
@@ -53,6 +54,36 @@ class SubscriptionFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'interval' => SubscriptionInterval::Yearly,
+        ]);
+    }
+
+    /**
+     * Indicate a PLN subscription.
+     */
+    public function pln(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'currency' => Currency::Pln,
+        ]);
+    }
+
+    /**
+     * Indicate a EUR subscription.
+     */
+    public function eur(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'currency' => Currency::Eur,
+        ]);
+    }
+
+    /**
+     * Indicate a USD subscription.
+     */
+    public function usd(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'currency' => Currency::Usd,
         ]);
     }
 }

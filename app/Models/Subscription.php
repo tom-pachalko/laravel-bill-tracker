@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
+use App\Support\MoneyFactory;
 use Database\Factories\SubscriptionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,12 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Money\Money;
 use RuntimeException;
 
 /**
  * @property string $name
  * @property string $amount
- * @property string $currency
+ * @property Currency $currency
  * @property SubscriptionInterval $interval
  * @property Carbon $next_payment_on
  * @property int $user_id
@@ -36,6 +39,7 @@ class Subscription extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'currency' => Currency::class,
             'interval' => SubscriptionInterval::class,
             'next_payment_on' => 'date',
         ];
@@ -68,15 +72,31 @@ class Subscription extends Model
     /**
      * Amount normalized to a monthly figure (yearly ÷ 12).
      */
-    public function monthlyAmount(): string
+    public function monthlyAmount(): Money
     {
-        $amount = (string) $this->amount;
+        $amount = MoneyFactory::of((string) $this->amount, $this->currency->value);
 
         if ($this->interval === SubscriptionInterval::Yearly) {
-            return bcdiv($amount, '12', 2);
+            return $amount->divide(12);
         }
 
-        return bcadd($amount, '0', 2);
+        return $amount;
+    }
+
+    /**
+     * Monthly amount converted to PLN using the latest stored NBP mid rate.
+     */
+    public function monthlyAmountInPln(): Money
+    {
+        $monthly = $this->monthlyAmount();
+
+        if ($this->currency === Currency::Pln) {
+            return $monthly;
+        }
+
+        $converted = $monthly->multiply(ExchangeRate::rateToPln($this->currency));
+
+        return MoneyFactory::redenominate($converted, Currency::Pln->value);
     }
 
     /**
@@ -111,7 +131,7 @@ class Subscription extends Model
                     'covers_on' => $this->next_payment_on->toDateString(),
                     'paid_on' => $today->toDateString(),
                     'amount' => $this->amount,
-                    'currency' => $this->currency,
+                    'currency' => $this->currency->value,
                 ]));
 
                 $this->addOneBillingPeriod();
