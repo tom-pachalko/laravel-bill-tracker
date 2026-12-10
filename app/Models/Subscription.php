@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ use RuntimeException;
  * @property Currency $currency
  * @property SubscriptionInterval $interval
  * @property Carbon $next_payment_on
+ * @property Carbon|null $deleted_at
  * @property int $user_id
  */
 #[Fillable(['name', 'amount', 'currency', 'interval', 'next_payment_on'])]
@@ -31,6 +33,7 @@ class Subscription extends Model
 {
     /** @use HasFactory<SubscriptionFactory> */
     use HasFactory;
+    use SoftDeletes;
 
     /**
      * @return array<string, mixed>
