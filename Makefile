@@ -6,7 +6,7 @@ XDEBUG_INI := docker/php/conf.d/99-xdebug.ini
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down build restart \
+.PHONY: help up start down stop build restart \
 	xdebug-on xdebug-off xdebug-status \
 	frontend npm-dev \
 	pint pint-fix phpstan phpmd qa \
@@ -14,15 +14,14 @@ XDEBUG_INI := docker/php/conf.d/99-xdebug.ini
 	schedule-work \
 	artisan composer php shell
 
-
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-up: ## Start the Docker stack
+up start: ## Start the Docker stack
 	@test -f $(ENV_FILE) || cp .env.example $(ENV_FILE)
 	$(COMPOSE) up -d --build
 
-down: ## Stop the Docker stack
+down stop: ## Stop the Docker stack
 	$(COMPOSE) down
 
 build: ## Rebuild images

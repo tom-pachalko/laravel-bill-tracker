@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SubscriptionInterval;
+use App\Support\MoneyFactory;
 use Database\Factories\SubscriptionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Money\Money;
 use RuntimeException;
 
 /**
@@ -68,15 +70,15 @@ class Subscription extends Model
     /**
      * Amount normalized to a monthly figure (yearly ÷ 12).
      */
-    public function monthlyAmount(): string
+    public function monthlyAmount(): Money
     {
-        $amount = (string) $this->amount;
+        $amount = MoneyFactory::of((string) $this->amount, $this->currency);
 
         if ($this->interval === SubscriptionInterval::Yearly) {
-            return bcdiv($amount, '12', 2);
+            return $amount->divide(12);
         }
 
-        return bcadd($amount, '0', 2);
+        return $amount;
     }
 
     /**
