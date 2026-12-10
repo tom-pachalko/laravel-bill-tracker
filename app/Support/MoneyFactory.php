@@ -38,7 +38,7 @@ final class MoneyFactory
 
     private static function currencies(): ISOCurrencies
     {
-        return self::$currencies ??= new ISOCurrencies();
+        return self::$currencies ??= new ISOCurrencies;
     }
 
     private static function parser(): DecimalMoneyParser
