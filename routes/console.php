@@ -8,4 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('rates:fetch-nbp')->dailyAt('07:00');
 Schedule::command('subscriptions:send-payment-reminders')->dailyAt('08:00');
