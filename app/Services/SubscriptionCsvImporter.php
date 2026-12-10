@@ -22,32 +22,10 @@ class SubscriptionCsvImporter
      */
     public function import(User $user, UploadedFile $file): array
     {
-        $path = $file->getRealPath();
-
-        if ($path === false) {
-            throw new RuntimeException('Unable to read the uploaded CSV file.');
-        }
-
-        $handle = fopen($path, 'r');
-
-        if ($handle === false) {
-            throw new RuntimeException('Unable to open the uploaded CSV file.');
-        }
+        $handle = $this->openFile($file);
 
         try {
-            $header = fgetcsv($handle);
-
-            if ($header === false) {
-                throw new RuntimeException('The CSV file is empty.');
-            }
-
-            $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]) ?? $header[0];
-
-            if ($header !== SubscriptionCsvExporter::HEADERS) {
-                throw new RuntimeException(
-                    'Invalid CSV header. Expected: '.implode(',', SubscriptionCsvExporter::HEADERS)
-                );
-            }
+            $this->assertValidHeader($handle);
 
             $imported = 0;
             $skipped = 0;
@@ -63,59 +41,20 @@ class SubscriptionCsvImporter
                     break;
                 }
 
-                if ($this->rowIsEmpty($row)) {
+                $outcome = $this->importRow($user, $row, $rowNumber);
+
+                if ($outcome['status'] === 'blank') {
                     continue;
                 }
 
-                if (count($row) < count(SubscriptionCsvExporter::HEADERS)) {
-                    $skipped++;
-                    $errors[] = "Row {$rowNumber}: expected ".count(SubscriptionCsvExporter::HEADERS).' columns.';
-
-                    continue;
-                }
-
-                $attributes = array_combine(SubscriptionCsvExporter::HEADERS, array_slice($row, 0, 6));
-
-                if ($attributes === false) {
-                    $skipped++;
-                    $errors[] = "Row {$rowNumber}: could not map columns.";
+                if ($outcome['status'] === 'imported') {
+                    $imported++;
 
                     continue;
                 }
 
-                $validator = Validator::make($attributes, [
-                    'name' => ['required', 'string', 'max:255'],
-                    'amount' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
-                    'currency' => ['required', Rule::enum(Currency::class)],
-                    'interval' => ['required', Rule::enum(SubscriptionInterval::class)],
-                    'next_payment_on' => ['required', 'date'],
-                    'tags' => ['nullable', 'string', 'max:1000'],
-                ]);
-
-                if ($validator->fails()) {
-                    $skipped++;
-                    $errors[] = "Row {$rowNumber}: ".$validator->errors()->first();
-
-                    continue;
-                }
-
-                /** @var array{name: string, amount: mixed, currency: string, interval: string, next_payment_on: string, tags?: string|null} $validated */
-                $validated = $validator->validated();
-
-                DB::transaction(function () use ($user, $validated): void {
-                    $subscription = $user->subscriptions()->create([
-                        'name' => $validated['name'],
-                        'amount' => $validated['amount'],
-                        'currency' => $validated['currency'],
-                        'interval' => $validated['interval'],
-                        'next_payment_on' => $validated['next_payment_on'],
-                    ]);
-
-                    $tagIds = $this->resolveTagIds($user, $validated['tags'] ?? null);
-                    $subscription->tags()->sync($tagIds);
-                });
-
-                $imported++;
+                $skipped++;
+                $errors[] = $outcome['error'];
             }
         } finally {
             fclose($handle);
@@ -126,6 +65,100 @@ class SubscriptionCsvImporter
             'skipped' => $skipped,
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * @return resource
+     */
+    private function openFile(UploadedFile $file)
+    {
+        $path = $file->getRealPath();
+
+        if ($path === false) {
+            throw new RuntimeException('Unable to read the uploaded CSV file.');
+        }
+
+        $handle = fopen($path, 'r');
+
+        if ($handle === false) {
+            throw new RuntimeException('Unable to open the uploaded CSV file.');
+        }
+
+        return $handle;
+    }
+
+    /**
+     * @param  resource  $handle
+     */
+    private function assertValidHeader($handle): void
+    {
+        $header = fgetcsv($handle);
+
+        if ($header === false) {
+            throw new RuntimeException('The CSV file is empty.');
+        }
+
+        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]) ?? $header[0];
+
+        if ($header !== SubscriptionCsvExporter::HEADERS) {
+            throw new RuntimeException(
+                'Invalid CSV header. Expected: '.implode(',', SubscriptionCsvExporter::HEADERS)
+            );
+        }
+    }
+
+    /**
+     * @param  list<string|null>  $row
+     * @return array{status: 'blank'|'imported'|'skipped', error?: string}
+     */
+    private function importRow(User $user, array $row, int $rowNumber): array
+    {
+        if ($this->rowIsEmpty($row)) {
+            return ['status' => 'blank'];
+        }
+
+        if (count($row) < count(SubscriptionCsvExporter::HEADERS)) {
+            return [
+                'status' => 'skipped',
+                'error' => "Row {$rowNumber}: expected ".count(SubscriptionCsvExporter::HEADERS).' columns.',
+            ];
+        }
+
+        /** @var array{name: string|null, amount: string|null, currency: string|null, interval: string|null, next_payment_on: string|null, tags: string|null} $attributes */
+        $attributes = array_combine(SubscriptionCsvExporter::HEADERS, array_slice($row, 0, 6));
+
+        $validator = Validator::make($attributes, [
+            'name' => ['required', 'string', 'max:255'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'currency' => ['required', Rule::enum(Currency::class)],
+            'interval' => ['required', Rule::enum(SubscriptionInterval::class)],
+            'next_payment_on' => ['required', 'date'],
+            'tags' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if ($validator->fails()) {
+            return [
+                'status' => 'skipped',
+                'error' => "Row {$rowNumber}: ".$validator->errors()->first(),
+            ];
+        }
+
+        /** @var array{name: string, amount: mixed, currency: string, interval: string, next_payment_on: string, tags?: string|null} $validated */
+        $validated = $validator->validated();
+
+        DB::transaction(function () use ($user, $validated): void {
+            $subscription = $user->subscriptions()->create([
+                'name' => $validated['name'],
+                'amount' => $validated['amount'],
+                'currency' => $validated['currency'],
+                'interval' => $validated['interval'],
+                'next_payment_on' => $validated['next_payment_on'],
+            ]);
+
+            $subscription->tags()->sync($this->resolveTagIds($user, $validated['tags'] ?? null));
+        });
+
+        return ['status' => 'imported'];
     }
 
     /**
