@@ -15,6 +15,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'monthlyTotal' => MoneyFactory::format($user->estimatedMonthlyTotal()),
+            'ratesAsOf' => $user->exchangeRatesAsOf(),
             'subscriptionCount' => $user->subscriptions->count(),
             'upcomingSubscriptions' => $user->upcomingSubscriptions(),
         ]);

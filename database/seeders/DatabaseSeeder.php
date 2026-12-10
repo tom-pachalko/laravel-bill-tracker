@@ -43,9 +43,9 @@ class DatabaseSeeder extends Seeder
         ]);
         $netflix->tags()->attach($entertainment);
 
-        $spotify = Subscription::factory()->for($user)->monthly()->create([
+        $spotify = Subscription::factory()->for($user)->monthly()->eur()->create([
             'name' => 'Spotify',
-            'amount' => '29.99',
+            'amount' => '10.99',
             'next_payment_on' => now()->addDays(12)->toDateString(),
         ]);
         $spotify->tags()->attach($entertainment);
@@ -57,9 +57,9 @@ class DatabaseSeeder extends Seeder
         ]);
         $adobe->tags()->attach([$software->id, $work->id]);
 
-        $github = Subscription::factory()->for($user)->monthly()->create([
+        $github = Subscription::factory()->for($user)->monthly()->usd()->create([
             'name' => 'GitHub Pro',
-            'amount' => '16.00',
+            'amount' => '4.00',
             'next_payment_on' => now()->addDay()->toDateString(),
         ]);
         $github->tags()->attach([$software->id, $work->id]);

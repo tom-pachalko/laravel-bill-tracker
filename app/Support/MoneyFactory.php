@@ -31,6 +31,11 @@ final class MoneyFactory
         return self::formatter()->format($money);
     }
 
+    public static function redenominate(Money $money, string $currency): Money
+    {
+        return new Money($money->getAmount(), new Currency($currency));
+    }
+
     private static function currencies(): ISOCurrencies
     {
         return self::$currencies ??= new ISOCurrencies();

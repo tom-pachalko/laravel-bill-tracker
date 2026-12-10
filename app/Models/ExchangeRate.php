@@ -56,4 +56,22 @@ class ExchangeRate extends Model
 
         return (string) $rate;
     }
+
+    /**
+     * Oldest effective date among the given foreign currency rates (for dashboard footnote).
+     *
+     * @param  list<string>  $currencyCodes
+     */
+    public static function oldestEffectiveOn(array $currencyCodes): ?Carbon
+    {
+        if ($currencyCodes === []) {
+            return null;
+        }
+
+        $date = static::query()
+            ->whereIn('currency', $currencyCodes)
+            ->min('effective_on');
+
+        return $date !== null ? Carbon::parse($date)->startOfDay() : null;
+    }
 }

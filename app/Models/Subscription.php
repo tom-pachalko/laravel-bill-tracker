@@ -84,6 +84,22 @@ class Subscription extends Model
     }
 
     /**
+     * Monthly amount converted to PLN using the latest stored NBP mid rate.
+     */
+    public function monthlyAmountInPln(): Money
+    {
+        $monthly = $this->monthlyAmount();
+
+        if ($this->currency === Currency::Pln) {
+            return $monthly;
+        }
+
+        $converted = $monthly->multiply(ExchangeRate::rateToPln($this->currency));
+
+        return MoneyFactory::redenominate($converted, Currency::Pln->value);
+    }
+
+    /**
      * Move next_payment_on forward by one billing period.
      */
     public function addOneBillingPeriod(): void

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\SubscriptionInterval;
+use App\Models\ExchangeRate;
 use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,8 +35,10 @@ class DashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertViewHas('monthlyTotal', '0.00');
+        $response->assertViewHas('ratesAsOf', null);
         $response->assertViewHas('subscriptionCount', 0);
         $response->assertSee('0.00 PLN');
+        $response->assertDontSee('Rates as of');
         $response->assertSee('You have no subscriptions yet.');
     }
 
@@ -71,6 +74,38 @@ class DashboardTest extends TestCase
         $response->assertSee('My Netflix');
         $response->assertSee('My Adobe');
         $response->assertDontSee('Someone Else');
+        $response->assertDontSee('Rates as of');
+    }
+
+    public function test_dashboard_converts_foreign_currencies_and_shows_rates_footnote(): void
+    {
+        ExchangeRate::factory()->eur()->create([
+            'rate_to_pln' => '4.250000',
+            'effective_on' => '2026-12-09',
+        ]);
+
+        $user = User::factory()->create();
+
+        Subscription::factory()->for($user)->monthly()->pln()->create([
+            'name' => 'PLN Bill',
+            'amount' => '10.00',
+            'next_payment_on' => now()->addDays(3)->toDateString(),
+        ]);
+
+        Subscription::factory()->for($user)->monthly()->eur()->create([
+            'name' => 'EUR Bill',
+            'amount' => '10.00',
+            'next_payment_on' => now()->addDays(4)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk();
+        $response->assertViewHas('monthlyTotal', '52.50');
+        $response->assertSee('52.50 PLN');
+        $response->assertSee('Rates as of 2026-12-09 (NBP)');
+        $response->assertSee('EUR Bill');
+        $response->assertSee('10.00 EUR');
     }
 
     public function test_dashboard_upcoming_list_excludes_past_payments_and_is_ordered(): void
