@@ -11,7 +11,7 @@ XDEBUG_INI := docker/php/conf.d/99-xdebug.ini
 	frontend npm-dev \
 	pint pint-fix phpstan phpmd qa \
 	test test-unit test-coverage \
-	schedule-work \
+	schedule-work queue-work \
 	artisan composer php shell
 
 help: ## Show available targets
@@ -77,8 +77,11 @@ test-unit: ## Run Unit test suite only
 test-coverage: ## Run tests with coverage report (PCOV)
 	$(PHP) php artisan test --coverage-html=coverage
 
-schedule-work: ## Run the scheduler loop (payment reminders → Mailpit)
+schedule-work: ## Run the scheduler loop (dispatches reminder events → jobs table)
 	$(PHP) php artisan schedule:work
+
+queue-work: ## Process queued jobs (payment reminder mail → Mailpit)
+	$(PHP) php artisan queue:work
 
 artisan: ## Run artisan, e.g. make artisan cmd="migrate"
 	@test -n "$(cmd)" || (echo 'Usage: make artisan cmd="migrate"' && exit 1)

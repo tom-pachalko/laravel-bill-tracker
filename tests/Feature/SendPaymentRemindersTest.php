@@ -3,10 +3,15 @@
 namespace Tests\Feature;
 
 use App\Events\PaymentReminderRequested;
+use App\Listeners\SendPaymentReminderMail;
+use App\Mail\PaymentReminderMail;
 use App\Models\Subscription;
 use App\Models\User;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class SendPaymentRemindersTest extends TestCase
@@ -124,6 +129,47 @@ class SendPaymentRemindersTest extends TestCase
             return $event->user->is($user)
                 && $event->subscriptions->count() === 2
                 && $event->subscriptions->pluck('name')->sort()->values()->all() === ['First', 'Second'];
+        });
+    }
+
+    public function test_queues_mail_listener_for_due_subscriptions(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+
+        Subscription::factory()->for($user)->create([
+            'name' => 'Netflix',
+            'next_payment_on' => now()->addDay()->toDateString(),
+        ]);
+
+        $this->artisan('subscriptions:send-payment-reminders')
+            ->assertSuccessful();
+
+        Queue::assertPushed(CallQueuedListener::class, function (CallQueuedListener $job): bool {
+            return $job->class === SendPaymentReminderMail::class;
+        });
+    }
+
+    public function test_listener_sends_digest_mail(): void
+    {
+        Mail::fake();
+
+        $user = User::factory()->create();
+
+        $dueTomorrow = Subscription::factory()->for($user)->create([
+            'name' => 'Netflix',
+            'next_payment_on' => now()->addDay()->toDateString(),
+        ]);
+
+        $listener = new SendPaymentReminderMail;
+        $listener->handle(new PaymentReminderRequested($user, Subscription::query()->whereKey($dueTomorrow->id)->get()));
+
+        Mail::assertSent(PaymentReminderMail::class, function (PaymentReminderMail $mail) use ($user, $dueTomorrow): bool {
+            return $mail->hasTo($user->email)
+                && $mail->user->is($user)
+                && $mail->subscriptions->count() === 1
+                && $mail->subscriptions->first()->is($dueTomorrow);
         });
     }
 }

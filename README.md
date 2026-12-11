@@ -19,7 +19,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 - **Ownership enforcement** — Laravel Policies (`user_id`); other users’ records return 403
 - **Form Requests** — validated input including currency enum
 - **Dashboard** — estimated monthly total in PLN and upcoming payments
-- **Payment reminders** — daily scheduled Artisan command emails a digest when `next_payment_on` is tomorrow (captured in Mailpit locally)
+- **Payment reminders** — scheduled command dispatches a per-user event; a queued listener sends a digest mail when `next_payment_on` is tomorrow (Mailpit locally)
 - **Seeded demo data** — ready-to-browse subscriptions (mixed currencies), tags, and static EUR/USD rates after migrate + seed
 
 ## Stack
@@ -35,7 +35,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, HTTP client (`Http::fake` in tests), Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -92,21 +92,26 @@ make schedule-work
 
 ## Payment reminders
 
-Subscriptions due **tomorrow** produce one digest email per user (sync mail—no queue worker in v1).
+Subscriptions due **tomorrow** dispatch one `PaymentReminderRequested` event per user. A `ShouldQueue` listener sends the digest mail via the **database** queue (`QUEUE_CONNECTION=database` in `.env.example`).
+
+Locally you need **both** the scheduler (or the Artisan command) **and** a queue worker:
 
 ```bash
-# Send reminders immediately (useful for demos)
+# Terminal A — process queued reminder mail → Mailpit
+make queue-work
+
+# Terminal B — dispatch reminders now (demo)
 make artisan cmd="subscriptions:send-payment-reminders"
 
 # Or run the scheduler loop (rates 07:00, reminders 08:00)
 make schedule-work
 ```
 
-Inspect messages in [Mailpit](http://localhost:8025).
+Inspect messages in [Mailpit](http://localhost:8025). PHPUnit uses `QUEUE_CONNECTION=sync`, so Feature tests do not need a worker.
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and `Mail::fake()` reminder assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Mail assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
 
 ```bash
 make qa
@@ -122,7 +127,8 @@ make test
 | `make qa` | Pint `--test` + PHPStan + PHPMD |
 | `make test` / `make test-unit` | PHPUnit (all / Unit suite) |
 | `make test-coverage` | HTML coverage under `coverage/` (PCOV) |
-| `make schedule-work` | Foreground `schedule:work` |
+| `make schedule-work` | Foreground `schedule:work` (dispatches reminder events) |
+| `make queue-work` | Foreground `queue:work` (queued mail → Mailpit) |
 | `make artisan cmd="…"` | Artisan in the php container |
 | `make xdebug-on` / `make xdebug-off` | Toggle Xdebug in the PHP image |
 
