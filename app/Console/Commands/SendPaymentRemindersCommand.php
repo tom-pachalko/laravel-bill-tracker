@@ -2,13 +2,12 @@
 
 namespace App\Console\Commands;
 
-use App\Mail\PaymentReminderMail;
+use App\Events\PaymentReminderRequested;
 use App\Models\Subscription;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Mail;
 
 #[Signature('subscriptions:send-payment-reminders')]
 #[Description('Email users about subscription payments due tomorrow')]
@@ -32,18 +31,18 @@ class SendPaymentRemindersCommand extends Command
         }
 
         $grouped = $subscriptions->groupBy('user_id');
-        $mailedUsers = 0;
+        $dispatchedUsers = 0;
 
         foreach ($grouped as $userSubscriptions) {
             $user = $userSubscriptions->first()->user;
 
-            Mail::to($user)->send(new PaymentReminderMail($user, $userSubscriptions));
-            $mailedUsers++;
+            PaymentReminderRequested::dispatch($user, $userSubscriptions);
+            $dispatchedUsers++;
         }
 
         $this->info(sprintf(
-            'Sent payment reminders to %d user(s) covering %d subscription(s).',
-            $mailedUsers,
+            'Dispatched payment reminders for %d user(s) covering %d subscription(s).',
+            $dispatchedUsers,
             $subscriptions->count(),
         ));
 
