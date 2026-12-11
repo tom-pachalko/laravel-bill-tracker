@@ -28,7 +28,8 @@ alwaysApply: true
 | `make pint` / `make pint-fix` | Pint check / Pint autofix |
 | `make phpstan` / `make phpmd` / `make qa` | Static analysis / quality gate |
 | `make test` / `make test-unit` / `make test-coverage` | PHPUnit |
-| `make schedule-work` | Foreground `schedule:work` (payment reminders → Mailpit) |
+| `make schedule-work` | Foreground `schedule:work` (dispatches reminder events → jobs) |
+| `make queue-work` | Foreground `queue:work` (queued mail → Mailpit) |
 | `make artisan cmd="…"` | Artisan in the php container |
 | `make composer cmd="…"` | Composer in the php container |
 | `make php cmd="…"` | Raw PHP in the php container |
