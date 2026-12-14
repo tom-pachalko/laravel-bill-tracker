@@ -21,6 +21,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 - **Form Requests** — validated input including currency enum and index filter query params
 - **Dashboard** — estimated monthly total in PLN and upcoming payments
 - **Payment reminders** — scheduled command dispatches a per-user event; a queued listener sends a digest mail when `next_payment_on` is tomorrow (Mailpit locally)
+- **JSON API (Sanctum)** — Bearer personal access tokens; login/logout/user + subscription CRUD + mark paid; same Policies and domain logic as the Blade app
 - **Seeded demo data** — ready-to-browse subscriptions (mixed currencies), tags, and static EUR/USD rates after migrate + seed
 
 ## Stack
@@ -29,14 +30,14 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 |-------|--------|
 | Backend | Laravel 13, PHP 8.5, Eloquent, moneyphp/money |
 | UI | Blade, Tailwind CSS, Vite |
-| Auth | Laravel Breeze (Blade + PHPUnit) |
+| Auth | Laravel Breeze (Blade + PHPUnit); API via Laravel Sanctum (personal access tokens) |
 | Database | MySQL 9 |
 | Mail | SMTP → Mailpit (local) |
 | FX | NBP public API (Table A) → `exchange_rates` |
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, query-string list filters, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, Sanctum personal access tokens (`auth:sanctum`), API Resources, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, query-string list filters, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -110,9 +111,50 @@ make schedule-work
 
 Inspect messages in [Mailpit](http://localhost:8025). PHPUnit uses `QUEUE_CONNECTION=sync`, so Feature tests do not need a worker.
 
+## API (Sanctum)
+
+Token-authenticated JSON API (Bearer personal access tokens—not SPA cookie auth). Base URL: `http://laravel-bill-tracker.localhost/api`.
+
+| Method | Path | Notes |
+|--------|------|--------|
+| `POST` | `/login` | email + password → plain-text token (shown once) |
+| `POST` | `/logout` | revoke current token (`auth:sanctum`) |
+| `GET` | `/user` | authenticated user |
+| `GET` | `/subscriptions` | list (filters: `q`, `currency`, `interval`, `due`, `tag`, `page`; active only) |
+| `POST` | `/subscriptions` | create (+ optional `tags[]`) |
+| `GET` | `/subscriptions/{id}` | show |
+| `PUT` | `/subscriptions/{id}` | update |
+| `DELETE` | `/subscriptions/{id}` | soft delete |
+| `POST` | `/subscriptions/{id}/payments` | mark paid (`payments_created` + updated subscription) |
+
+```bash
+# Login — save the token from the response
+curl -s -X POST http://laravel-bill-tracker.localhost/api/login \
+  -H 'Accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"test@example.com","password":"password"}'
+
+# List subscriptions (replace TOKEN)
+curl -s http://laravel-bill-tracker.localhost/api/subscriptions \
+  -H 'Accept: application/json' \
+  -H 'Authorization: Bearer TOKEN'
+
+# Create a subscription
+curl -s -X POST http://laravel-bill-tracker.localhost/api/subscriptions \
+  -H 'Accept: application/json' \
+  -H 'Authorization: Bearer TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Spotify","amount":"29.99","currency":"EUR","interval":"monthly","next_payment_on":"2026-12-20"}'
+
+# Mark paid
+curl -s -X POST http://laravel-bill-tracker.localhost/api/subscriptions/1/payments \
+  -H 'Accept: application/json' \
+  -H 'Authorization: Bearer TOKEN'
+```
+
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search / pagination, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Mail assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search / pagination, tags, mark paid / payment history, Sanctum API auth + subscription CRUD / ownership / mark paid, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Mail assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
 
 ```bash
 make qa
