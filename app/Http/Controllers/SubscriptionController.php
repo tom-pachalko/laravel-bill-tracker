@@ -63,7 +63,7 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('subscriptions.index')
-            ->with('status', 'Subscription created.');
+            ->with('status', __('Subscription created.'));
     }
 
     /**
@@ -94,7 +94,7 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('subscriptions.index')
-            ->with('status', 'Subscription updated.');
+            ->with('status', __('Subscription updated.'));
     }
 
     /**
@@ -108,7 +108,7 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('subscriptions.index')
-            ->with('status', 'Subscription moved to trash.');
+            ->with('status', __('Subscription moved to trash.'));
     }
 
     /**
@@ -122,6 +122,6 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('subscriptions.index', ['trashed' => 1])
-            ->with('status', 'Subscription restored.');
+            ->with('status', __('Subscription restored.'));
     }
 }

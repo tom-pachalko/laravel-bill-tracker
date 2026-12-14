@@ -8,14 +8,14 @@
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ $trashed ? 'Trash' : 'Subscriptions' }}
+                {{ $trashed ? __('Trash') : __('Subscriptions') }}
             </h2>
             @unless ($trashed)
                 <a
                     href="{{ route('subscriptions.create') }}"
                     class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
                 >
-                    Add subscription
+                    {{ __('Add subscription') }}
                 </a>
             @endunless
         </div>
@@ -31,7 +31,7 @@
 
             @if (session('import_errors'))
                 <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-md px-4 py-3 text-sm space-y-1">
-                    <p class="font-medium">Import notes</p>
+                    <p class="font-medium">{{ __('Import notes') }}</p>
                     <ul class="list-disc list-inside">
                         @foreach (session('import_errors') as $importError)
                             <li>{{ $importError }}</li>
@@ -52,7 +52,7 @@
                             'text-gray-600 hover:text-gray-900' => $trashed,
                         ])
                     >
-                        Active
+                        {{ __('Active') }}
                     </a>
                     <a
                         href="{{ route('subscriptions.index', $filters->forTrashTab()->toQuery()) }}"
@@ -62,7 +62,7 @@
                             'text-gray-600 hover:text-gray-900' => ! $trashed,
                         ])
                     >
-                        Trash
+                        {{ __('Trash') }}
                     </a>
 
                     @unless ($trashed)
@@ -71,7 +71,7 @@
                             href="{{ route('subscriptions.export', $filters->forActiveExport()->toQuery()) }}"
                             class="underline text-gray-800 hover:text-gray-600"
                         >
-                            Export CSV
+                            {{ __('Export CSV') }}
                         </a>
                         <form
                             method="POST"
@@ -91,7 +91,7 @@
                                 type="submit"
                                 class="underline text-gray-800 hover:text-gray-600"
                             >
-                                Import CSV
+                                {{ __('Import CSV') }}
                             </button>
                         </form>
                     @endunless
@@ -113,25 +113,25 @@
 
                     <div class="flex flex-wrap items-end gap-3">
                         <div class="min-w-[12rem] flex-1">
-                            <x-input-label for="q" value="Search" />
+                            <x-input-label for="q" :value="__('Search')" />
                             <x-text-input
                                 id="q"
                                 name="q"
                                 type="search"
                                 class="mt-1 block w-full"
                                 :value="old('q', $filters->q)"
-                                placeholder="Name"
+                                :placeholder="__('Name')"
                             />
                         </div>
 
                         <div class="w-36">
-                            <x-input-label for="currency" value="Currency" />
+                            <x-input-label for="currency" :value="__('Currency')" />
                             <select
                                 id="currency"
                                 name="currency"
                                 class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
                             >
-                                <option value="">Any</option>
+                                <option value="">{{ __('Any') }}</option>
                                 @foreach (Currency::cases() as $currency)
                                     <option
                                         value="{{ $currency->value }}"
@@ -144,63 +144,63 @@
                         </div>
 
                         <div class="w-40">
-                            <x-input-label for="interval" value="Interval" />
+                            <x-input-label for="interval" :value="__('Interval')" />
                             <select
                                 id="interval"
                                 name="interval"
                                 class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
                             >
-                                <option value="">Any</option>
+                                <option value="">{{ __('Any') }}</option>
                                 @foreach (SubscriptionInterval::cases() as $interval)
                                     <option
                                         value="{{ $interval->value }}"
                                         @selected(old('interval', $filters->interval?->value) === $interval->value)
                                     >
-                                        {{ ucfirst($interval->value) }}
+                                        {{ __($interval->value) }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
 
                         <div class="w-44">
-                            <x-input-label for="due" value="Due" />
+                            <x-input-label for="due" :value="__('Due')" />
                             <select
                                 id="due"
                                 name="due"
                                 class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
                             >
-                                <option value="">Any</option>
+                                <option value="">{{ __('Any') }}</option>
                                 <option
                                     value="{{ SubscriptionIndexFilters::DUE_OVERDUE }}"
                                     @selected(old('due', $filters->due) === SubscriptionIndexFilters::DUE_OVERDUE)
                                 >
-                                    Overdue
+                                    {{ __('Overdue') }}
                                 </option>
                                 <option
                                     value="{{ SubscriptionIndexFilters::DUE_NEXT_7 }}"
                                     @selected(old('due', $filters->due) === SubscriptionIndexFilters::DUE_NEXT_7)
                                 >
-                                    Next 7 days
+                                    {{ __('Next 7 days') }}
                                 </option>
                                 <option
                                     value="{{ SubscriptionIndexFilters::DUE_NEXT_30 }}"
                                     @selected(old('due', $filters->due) === SubscriptionIndexFilters::DUE_NEXT_30)
                                 >
-                                    Next 30 days
+                                    {{ __('Next 30 days') }}
                                 </option>
                             </select>
                         </div>
 
                         <div class="flex items-center gap-3 pb-1">
                             <x-primary-button type="submit">
-                                Filter
+                                {{ __('Filter') }}
                             </x-primary-button>
                             @if ($filters->hasListFilters())
                                 <a
                                     href="{{ route('subscriptions.index', $filters->withoutListFilters()->toQuery()) }}"
                                     class="underline text-gray-800 hover:text-gray-600"
                                 >
-                                    Clear
+                                    {{ __('Clear') }}
                                 </a>
                             @endif
                         </div>
@@ -217,7 +217,7 @@
             @if ($filterTags->isNotEmpty())
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                     <div class="p-4 text-sm text-gray-700 flex flex-wrap items-center gap-2">
-                        <span class="text-gray-500">Filter by tag:</span>
+                        <span class="text-gray-500">{{ __('Filter by tag:') }}</span>
                         <a
                             href="{{ route('subscriptions.index', $filters->withTag(null)->toQuery()) }}"
                             @class([
@@ -226,7 +226,7 @@
                                 'text-gray-600 hover:text-gray-900' => $selectedTag !== null || $filters->tagId !== null,
                             ])
                         >
-                            All
+                            {{ __('All') }}
                         </a>
                         @foreach ($filterTags as $filterTag)
                             <a
@@ -249,21 +249,23 @@
                     @if ($subscriptions->isEmpty())
                         @if ($filters->hasListFilters())
                             <p class="text-gray-600">
-                                No {{ $trashed ? 'trashed ' : '' }}subscriptions match these filters.
+                                {{ $trashed
+                                    ? __('No trashed subscriptions match these filters.')
+                                    : __('No subscriptions match these filters.') }}
                                 <a
                                     href="{{ route('subscriptions.index', $filters->withoutListFilters()->toQuery()) }}"
                                     class="underline text-gray-800 hover:text-gray-600"
                                 >
-                                    Clear filters
+                                    {{ __('Clear filters') }}
                                 </a>.
                             </p>
                         @elseif ($trashed)
-                            <p class="text-gray-600">Trash is empty.</p>
+                            <p class="text-gray-600">{{ __('Trash is empty.') }}</p>
                         @else
                             <p class="text-gray-600">
-                                You have no subscriptions yet.
+                                {{ __('You have no subscriptions yet.') }}
                                 <a href="{{ route('subscriptions.create') }}" class="underline text-gray-800 hover:text-gray-600">
-                                    Add your first one
+                                    {{ __('Add your first one') }}
                                 </a>.
                             </p>
                         @endif
@@ -272,12 +274,12 @@
                             <table class="min-w-full text-sm text-left">
                                 <thead class="border-b border-gray-200 text-gray-500">
                                     <tr>
-                                        <th class="py-2 pr-4 font-medium">Name</th>
-                                        <th class="py-2 pr-4 font-medium">Amount</th>
-                                        <th class="py-2 pr-4 font-medium">Interval</th>
-                                        <th class="py-2 pr-4 font-medium">Next payment</th>
-                                        <th class="py-2 pr-4 font-medium">Tags</th>
-                                        <th class="py-2 font-medium text-right">Actions</th>
+                                        <th class="py-2 pr-4 font-medium">{{ __('Name') }}</th>
+                                        <th class="py-2 pr-4 font-medium">{{ __('Amount') }}</th>
+                                        <th class="py-2 pr-4 font-medium">{{ __('Interval') }}</th>
+                                        <th class="py-2 pr-4 font-medium">{{ __('Next payment') }}</th>
+                                        <th class="py-2 pr-4 font-medium">{{ __('Tags') }}</th>
+                                        <th class="py-2 font-medium text-right">{{ __('Actions') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
@@ -285,7 +287,7 @@
                                         <tr>
                                             <td class="py-3 pr-4 font-medium text-gray-900">{{ $subscription->name }}</td>
                                             <td class="py-3 pr-4">{{ $subscription->amount }} {{ $subscription->currency->value }}</td>
-                                            <td class="py-3 pr-4 capitalize">{{ $subscription->interval->value }}</td>
+                                            <td class="py-3 pr-4">{{ __($subscription->interval->value) }}</td>
                                             <td class="py-3 pr-4">{{ $subscription->next_payment_on->format('Y-m-d') }}</td>
                                             <td class="py-3 pr-4">
                                                 @if ($subscription->tags->isEmpty())
@@ -309,7 +311,7 @@
                                                     >
                                                         @csrf
                                                         <button type="submit" class="text-indigo-600 hover:text-indigo-500">
-                                                            Restore
+                                                            {{ __('Restore') }}
                                                         </button>
                                                     </form>
                                                 @else
@@ -317,29 +319,31 @@
                                                         method="POST"
                                                         action="{{ route('subscriptions.payments.store', $subscription) }}"
                                                         class="inline"
-                                                        onsubmit="return confirm('Mark this subscription as paid?');"
+                                                        data-confirm="{{ __('Mark this subscription as paid?') }}"
+                                                        onsubmit="return confirm(this.dataset.confirm);"
                                                     >
                                                         @csrf
                                                         <button type="submit" class="text-gray-800 hover:text-gray-600">
-                                                            Mark paid
+                                                            {{ __('Mark paid') }}
                                                         </button>
                                                     </form>
                                                     <a
                                                         href="{{ route('subscriptions.edit', $subscription) }}"
                                                         class="text-indigo-600 hover:text-indigo-500"
                                                     >
-                                                        Edit
+                                                        {{ __('Edit') }}
                                                     </a>
                                                     <form
                                                         method="POST"
                                                         action="{{ route('subscriptions.destroy', $subscription) }}"
                                                         class="inline"
-                                                        onsubmit="return confirm('Move this subscription to trash?');"
+                                                        data-confirm="{{ __('Move this subscription to trash?') }}"
+                                                        onsubmit="return confirm(this.dataset.confirm);"
                                                     >
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="text-red-600 hover:text-red-500">
-                                                            Delete
+                                                            {{ __('Delete') }}
                                                         </button>
                                                     </form>
                                                 @endif

@@ -27,11 +27,10 @@ class SubscriptionImportController extends Controller
                 ->withErrors(['file' => $exception->getMessage()]);
         }
 
-        $status = sprintf(
-            'Imported %d subscription(s). Skipped %d row(s).',
-            $result['imported'],
-            $result['skipped'],
-        );
+        $status = __('Imported :imported subscription(s). Skipped :skipped row(s).', [
+            'imported' => $result['imported'],
+            'skipped' => $result['skipped'],
+        ]);
 
         $redirect = redirect()
             ->route('subscriptions.index')

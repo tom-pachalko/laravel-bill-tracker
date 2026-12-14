@@ -48,7 +48,7 @@ class TagController extends Controller
 
         return redirect()
             ->route('tags.index')
-            ->with('status', 'Tag created.');
+            ->with('status', __('Tag created.'));
     }
 
     /**
@@ -72,7 +72,7 @@ class TagController extends Controller
 
         return redirect()
             ->route('tags.index')
-            ->with('status', 'Tag updated.');
+            ->with('status', __('Tag updated.'));
     }
 
     /**
@@ -86,6 +86,6 @@ class TagController extends Controller
 
         return redirect()
             ->route('tags.index')
-            ->with('status', 'Tag deleted.');
+            ->with('status', __('Tag deleted.'));
     }
 }

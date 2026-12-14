@@ -2,13 +2,13 @@
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Tags
+                {{ __('Tags') }}
             </h2>
             <a
                 href="{{ route('tags.create') }}"
                 class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
             >
-                Add tag
+                {{ __('Add tag') }}
             </a>
         </div>
     </x-slot>
@@ -25,9 +25,9 @@
                 <div class="p-6 text-gray-900">
                     @if ($tags->isEmpty())
                         <p class="text-gray-600">
-                            You have no tags yet.
+                            {{ __('You have no tags yet.') }}
                             <a href="{{ route('tags.create') }}" class="underline text-gray-800 hover:text-gray-600">
-                                Add your first one
+                                {{ __('Add your first one') }}
                             </a>.
                         </p>
                     @else
@@ -35,9 +35,9 @@
                             <table class="min-w-full text-sm text-left">
                                 <thead class="border-b border-gray-200 text-gray-500">
                                     <tr>
-                                        <th class="py-2 pr-4 font-medium">Name</th>
-                                        <th class="py-2 pr-4 font-medium">Subscriptions</th>
-                                        <th class="py-2 font-medium text-right">Actions</th>
+                                        <th class="py-2 pr-4 font-medium">{{ __('Name') }}</th>
+                                        <th class="py-2 pr-4 font-medium">{{ __('Subscriptions') }}</th>
+                                        <th class="py-2 font-medium text-right">{{ __('Actions') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
@@ -50,18 +50,19 @@
                                                     href="{{ route('tags.edit', $tag) }}"
                                                     class="text-indigo-600 hover:text-indigo-500"
                                                 >
-                                                    Edit
+                                                    {{ __('Edit') }}
                                                 </a>
                                                 <form
                                                     method="POST"
                                                     action="{{ route('tags.destroy', $tag) }}"
                                                     class="inline"
-                                                    onsubmit="return confirm('Delete this tag?');"
+                                                    data-confirm="{{ __('Delete this tag?') }}"
+                                                    onsubmit="return confirm(this.dataset.confirm);"
                                                 >
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="text-red-600 hover:text-red-500">
-                                                        Delete
+                                                        {{ __('Delete') }}
                                                     </button>
                                                 </form>
                                             </td>
