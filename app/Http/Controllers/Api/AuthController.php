@@ -8,6 +8,7 @@ use App\Http\Resources\UserResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
@@ -16,9 +17,7 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $request->authenticate();
-
-        $user = $request->user();
+        $user = $request->authenticate();
         $token = $user->createToken('api')->plainTextToken;
 
         return response()->json([
@@ -33,6 +32,10 @@ class AuthController extends Controller
     public function logout(Request $request): Response
     {
         $request->user()->currentAccessToken()->delete();
+
+        // Clear cached guard user so a deleted Bearer token cannot authenticate again
+        // in the same PHP process.
+        Auth::forgetGuards();
 
         return response()->noContent();
     }
