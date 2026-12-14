@@ -15,7 +15,7 @@
 @endphp
 
 <div>
-    <x-input-label for="name" value="Name" />
+    <x-input-label for="name" :value="__('Name')" />
     <x-text-input
         id="name"
         name="name"
@@ -29,7 +29,7 @@
 </div>
 
 <div class="mt-4">
-    <x-input-label for="amount" value="Amount" />
+    <x-input-label for="amount" :value="__('Amount')" />
     <x-text-input
         id="amount"
         name="amount"
@@ -44,7 +44,7 @@
 </div>
 
 <div class="mt-4">
-    <x-input-label for="currency" value="Currency" />
+    <x-input-label for="currency" :value="__('Currency')" />
     <select
         id="currency"
         name="currency"
@@ -64,7 +64,7 @@
 </div>
 
 <div class="mt-4">
-    <x-input-label for="interval" value="Billing interval" />
+    <x-input-label for="interval" :value="__('Billing interval')" />
     <select
         id="interval"
         name="interval"
@@ -76,7 +76,7 @@
                 value="{{ $interval->value }}"
                 @selected(old('interval', $subscription?->interval?->value) === $interval->value)
             >
-                {{ ucfirst($interval->value) }}
+                {{ __($interval->value) }}
             </option>
         @endforeach
     </select>
@@ -84,7 +84,7 @@
 </div>
 
 <div class="mt-4">
-    <x-input-label for="next_payment_on" value="Next payment on" />
+    <x-input-label for="next_payment_on" :value="__('Next payment on')" />
     <x-text-input
         id="next_payment_on"
         name="next_payment_on"
@@ -97,12 +97,12 @@
 </div>
 
 <div class="mt-4">
-    <x-input-label value="Tags" />
+    <x-input-label :value="__('Tags')" />
     @if ($availableTags->isEmpty())
         <p class="mt-1 text-sm text-gray-600">
-            No tags yet.
+            {{ __('No tags yet.') }}
             <a href="{{ route('tags.create') }}" class="underline text-gray-800 hover:text-gray-600">
-                Create a tag
+                {{ __('Create a tag') }}
             </a>.
         </p>
     @else

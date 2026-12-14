@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Add tag
+            {{ __('Add tag') }}
         </h2>
     </x-slot>
 
@@ -15,9 +15,9 @@
                         @include('tags._form')
 
                         <div class="flex items-center gap-4">
-                            <x-primary-button>Save</x-primary-button>
+                            <x-primary-button>{{ __('Save') }}</x-primary-button>
                             <a href="{{ route('tags.index') }}" class="text-sm text-gray-600 hover:text-gray-900 underline">
-                                Cancel
+                                {{ __('Cancel') }}
                             </a>
                         </div>
                     </form>

@@ -16,6 +16,6 @@ class SubscriptionPaymentController extends Controller
 
         $subscription->markPaid();
 
-        return back()->with('status', 'Payment recorded.');
+        return back()->with('status', __('Payment recorded.'));
     }
 }

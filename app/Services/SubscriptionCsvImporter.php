@@ -37,7 +37,9 @@ class SubscriptionCsvImporter
                 $rowNumber++;
 
                 if ($rowNumber - 1 > self::MAX_ROWS) {
-                    $errors[] = 'Stopped after '.self::MAX_ROWS.' data rows (limit reached).';
+                    $errors[] = __('Stopped after :max data rows (limit reached).', [
+                        'max' => self::MAX_ROWS,
+                    ]);
                     break;
                 }
 
@@ -75,13 +77,13 @@ class SubscriptionCsvImporter
         $path = $file->getRealPath();
 
         if ($path === false) {
-            throw new RuntimeException('Unable to read the uploaded CSV file.');
+            throw new RuntimeException(__('Unable to read the uploaded CSV file.'));
         }
 
         $handle = fopen($path, 'r');
 
         if ($handle === false) {
-            throw new RuntimeException('Unable to open the uploaded CSV file.');
+            throw new RuntimeException(__('Unable to open the uploaded CSV file.'));
         }
 
         return $handle;
@@ -95,14 +97,16 @@ class SubscriptionCsvImporter
         $header = fgetcsv($handle);
 
         if ($header === false) {
-            throw new RuntimeException('The CSV file is empty.');
+            throw new RuntimeException(__('The CSV file is empty.'));
         }
 
         $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]) ?? $header[0];
 
         if ($header !== SubscriptionCsvExporter::HEADERS) {
             throw new RuntimeException(
-                'Invalid CSV header. Expected: '.implode(',', SubscriptionCsvExporter::HEADERS)
+                __('Invalid CSV header. Expected: :header', [
+                    'header' => implode(',', SubscriptionCsvExporter::HEADERS),
+                ])
             );
         }
     }
@@ -120,7 +124,10 @@ class SubscriptionCsvImporter
         if (count($row) < count(SubscriptionCsvExporter::HEADERS)) {
             return [
                 'status' => 'skipped',
-                'error' => "Row {$rowNumber}: expected ".count(SubscriptionCsvExporter::HEADERS).' columns.',
+                'error' => __('Row :row: expected :count columns.', [
+                    'row' => $rowNumber,
+                    'count' => count(SubscriptionCsvExporter::HEADERS),
+                ]),
             ];
         }
 
@@ -139,7 +146,10 @@ class SubscriptionCsvImporter
         if ($validator->fails()) {
             return [
                 'status' => 'skipped',
-                'error' => "Row {$rowNumber}: ".$validator->errors()->first(),
+                'error' => __('Row :row: :message', [
+                    'row' => $rowNumber,
+                    'message' => $validator->errors()->first(),
+                ]),
             ];
         }
 
