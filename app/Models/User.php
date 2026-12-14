@@ -126,20 +126,22 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Apply owned-tag + column filters to a subscriptions query.
+     *
+     * Unknown or foreign tag ids force an empty result set.
+     *
      * @param  HasMany<Subscription, $this>|Builder<Subscription>  $query
-     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
      */
-    private function buildSubscriptionIndex(SubscriptionIndexFilters $filters, mixed $query): array
+    public function applySubscriptionIndexFilters(mixed $query, SubscriptionIndexFilters $filters): ?Tag
     {
         $selectedTag = $filters->tagId !== null
             ? $this->tags()->whereKey($filters->tagId)->first()
             : null;
 
         if ($filters->tagId !== null && $selectedTag === null) {
-            return [
-                'subscriptions' => collect(),
-                'selectedTag' => null,
-            ];
+            $query->whereKey([]);
+
+            return null;
         }
 
         if ($selectedTag !== null) {
@@ -150,6 +152,17 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         $filters->applyTo($query);
+
+        return $selectedTag;
+    }
+
+    /**
+     * @param  HasMany<Subscription, $this>|Builder<Subscription>  $query
+     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
+     */
+    private function buildSubscriptionIndex(SubscriptionIndexFilters $filters, mixed $query): array
+    {
+        $selectedTag = $this->applySubscriptionIndexFilters($query, $filters);
 
         return [
             'subscriptions' => $query->get(),

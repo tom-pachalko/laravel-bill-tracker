@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Filters\SubscriptionIndexFilters;
 use App\Models\Subscription;
 use App\Models\User;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -21,13 +22,14 @@ class SubscriptionCsvExporter
     ];
 
     /**
-     * Stream active subscriptions for the user as a CSV download.
+     * Stream active subscriptions for the user as a CSV download (filters honored; trash ignored).
      */
-    public function download(User $user): StreamedResponse
+    public function download(User $user, SubscriptionIndexFilters $filters): StreamedResponse
     {
+        $filters = $filters->forActiveExport();
         $filename = 'subscriptions-'.now()->format('Y-m-d').'.csv';
 
-        return response()->streamDownload(function () use ($user): void {
+        return response()->streamDownload(function () use ($user, $filters): void {
             $handle = fopen('php://output', 'w');
 
             if ($handle === false) {
@@ -36,20 +38,23 @@ class SubscriptionCsvExporter
 
             fputcsv($handle, self::HEADERS);
 
-            $user->subscriptions()
+            $query = $user->subscriptions()
                 ->with('tags')
                 ->orderBy('name')
-                ->orderBy('id')
-                ->each(function (Subscription $subscription) use ($handle): void {
-                    fputcsv($handle, [
-                        $subscription->name,
-                        $subscription->amount,
-                        $subscription->currency->value,
-                        $subscription->interval->value,
-                        $subscription->next_payment_on->format('Y-m-d'),
-                        $subscription->tags->sortBy('name')->pluck('name')->implode('|'),
-                    ]);
-                });
+                ->orderBy('id');
+
+            $user->applySubscriptionIndexFilters($query, $filters);
+
+            $query->each(function (Subscription $subscription) use ($handle): void {
+                fputcsv($handle, [
+                    $subscription->name,
+                    $subscription->amount,
+                    $subscription->currency->value,
+                    $subscription->interval->value,
+                    $subscription->next_payment_on->format('Y-m-d'),
+                    $subscription->tags->sortBy('name')->pluck('name')->implode('|'),
+                ]);
+            });
 
             fclose($handle);
         }, $filename, [

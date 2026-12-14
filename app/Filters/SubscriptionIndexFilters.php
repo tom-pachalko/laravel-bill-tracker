@@ -146,9 +146,9 @@ final readonly class SubscriptionIndexFilters
     }
 
     /**
-     * Copy with trash forced off (CSV export is active-only).
+     * Copy with trash forced off (CSV export / Active tab).
      */
-    public function forActiveExport(): self
+    public function forActiveTab(): self
     {
         return new self(
             q: $this->q,
@@ -158,5 +158,51 @@ final readonly class SubscriptionIndexFilters
             tagId: $this->tagId,
             trashed: false,
         );
+    }
+
+    /**
+     * Copy with trash on (Trash tab), keeping other filters.
+     */
+    public function forTrashTab(): self
+    {
+        return new self(
+            q: $this->q,
+            currency: $this->currency,
+            interval: $this->interval,
+            due: $this->due,
+            tagId: $this->tagId,
+            trashed: true,
+        );
+    }
+
+    /**
+     * Copy with a different tag (or none), keeping other filters.
+     */
+    public function withTag(?int $tagId): self
+    {
+        return new self(
+            q: $this->q,
+            currency: $this->currency,
+            interval: $this->interval,
+            due: $this->due,
+            tagId: $tagId,
+            trashed: $this->trashed,
+        );
+    }
+
+    /**
+     * Drop list filters; keep Active/Trash only.
+     */
+    public function withoutListFilters(): self
+    {
+        return new self(trashed: $this->trashed);
+    }
+
+    /**
+     * Copy with trash forced off (CSV export is active-only).
+     */
+    public function forActiveExport(): self
+    {
+        return $this->forActiveTab();
     }
 }
