@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Filters\SubscriptionIndexFilters;
 use App\Enums\Currency;
 use App\Support\MoneyFactory;
 use Database\Factories\UserFactory;
@@ -95,31 +96,31 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Active subscriptions for the index page, optionally filtered by an owned tag.
+     * Active subscriptions for the index page, with optional list filters.
      *
      * Unknown or foreign tag ids yield an empty list.
      *
      * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
      */
-    public function subscriptionIndex(?int $tagId = null): array
+    public function subscriptionIndex(SubscriptionIndexFilters $filters): array
     {
         return $this->buildSubscriptionIndex(
-            $tagId,
+            $filters,
             $this->subscriptions()->with('tags')->orderBy('next_payment_on'),
         );
     }
 
     /**
-     * Soft-deleted subscriptions for the trash index, optionally filtered by an owned tag.
+     * Soft-deleted subscriptions for the trash index, with optional list filters.
      *
      * Unknown or foreign tag ids yield an empty list.
      *
      * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
      */
-    public function subscriptionTrashIndex(?int $tagId = null): array
+    public function subscriptionTrashIndex(SubscriptionIndexFilters $filters): array
     {
         return $this->buildSubscriptionIndex(
-            $tagId,
+            $filters,
             $this->subscriptions()->onlyTrashed()->with('tags')->orderBy('next_payment_on'),
         );
     }
@@ -128,13 +129,13 @@ class User extends Authenticatable implements MustVerifyEmail
      * @param  HasMany<Subscription, $this>|Builder<Subscription>  $query
      * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
      */
-    private function buildSubscriptionIndex(?int $tagId, mixed $query): array
+    private function buildSubscriptionIndex(SubscriptionIndexFilters $filters, mixed $query): array
     {
-        $selectedTag = $tagId !== null
-            ? $this->tags()->whereKey($tagId)->first()
+        $selectedTag = $filters->tagId !== null
+            ? $this->tags()->whereKey($filters->tagId)->first()
             : null;
 
-        if ($tagId !== null && $selectedTag === null) {
+        if ($filters->tagId !== null && $selectedTag === null) {
             return [
                 'subscriptions' => collect(),
                 'selectedTag' => null,
@@ -147,6 +148,8 @@ class User extends Authenticatable implements MustVerifyEmail
                 fn ($tags) => $tags->where('tags.id', $selectedTag->id)
             );
         }
+
+        $filters->applyTo($query);
 
         return [
             'subscriptions' => $query->get(),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IndexSubscriptionRequest;
 use App\Http\Requests\StoreSubscriptionRequest;
 use App\Http\Requests\UpdateSubscriptionRequest;
 use App\Models\Subscription;
@@ -14,24 +15,28 @@ class SubscriptionController extends Controller
     /**
      * Display a listing of the user's subscriptions.
      */
-    public function index(Request $request): View
+    public function index(IndexSubscriptionRequest $request): View
     {
-        $this->authorize('viewAny', Subscription::class);
-
         $user = $request->user();
-        $trashed = $request->boolean('trashed');
-        $tagId = $request->integer('tag') ?: null;
+        $filters = $request->filters();
+        $trashed = $filters->trashed;
 
         [
             'subscriptions' => $subscriptions,
             'selectedTag' => $selectedTag,
         ] = $trashed
-            ? $user->subscriptionTrashIndex($tagId)
-            : $user->subscriptionIndex($tagId);
+            ? $user->subscriptionTrashIndex($filters)
+            : $user->subscriptionIndex($filters);
 
         $filterTags = $user->tags()->orderBy('name')->get();
 
-        return view('subscriptions.index', compact('subscriptions', 'filterTags', 'selectedTag', 'trashed'));
+        return view('subscriptions.index', compact(
+            'subscriptions',
+            'filterTags',
+            'selectedTag',
+            'trashed',
+            'filters',
+        ));
     }
 
     /**

@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
 use App\Models\Subscription;
-use App\Data\SubscriptionIndexFilters;
+use App\Filters\SubscriptionIndexFilters;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

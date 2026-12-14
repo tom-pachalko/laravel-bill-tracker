@@ -1,9 +1,12 @@
 <?php
 
-namespace App\Data;
+namespace App\Filters;
 
 use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
+use App\Models\Subscription;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 final readonly class SubscriptionIndexFilters
 {
@@ -73,6 +76,44 @@ final readonly class SubscriptionIndexFilters
             tagId: $tagId,
             trashed: filter_var($validated['trashed'] ?? false, FILTER_VALIDATE_BOOLEAN),
         );
+    }
+
+    /**
+     * Apply name / currency / interval / due constraints (tag ownership stays on User).
+     *
+     * @param  Builder<Subscription>  $query
+     */
+    public function applyTo(Builder $query): void
+    {
+        if ($this->q !== null) {
+            $like = '%'.addcslashes($this->q, '%_\\').'%';
+            $query->where('name', 'like', $like);
+        }
+
+        if ($this->currency !== null) {
+            $query->where('currency', $this->currency->value);
+        }
+
+        if ($this->interval !== null) {
+            $query->where('interval', $this->interval->value);
+        }
+
+        if ($this->due === null) {
+            return;
+        }
+
+        $today = Carbon::today();
+
+        match ($this->due) {
+            self::DUE_OVERDUE => $query->whereDate('next_payment_on', '<', $today),
+            self::DUE_NEXT_7 => $query
+                ->whereDate('next_payment_on', '>=', $today)
+                ->whereDate('next_payment_on', '<=', $today->copy()->addDays(7)),
+            self::DUE_NEXT_30 => $query
+                ->whereDate('next_payment_on', '>=', $today)
+                ->whereDate('next_payment_on', '<=', $today->copy()->addDays(30)),
+            default => null,
+        };
     }
 
     /**
