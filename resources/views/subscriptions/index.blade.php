@@ -1,3 +1,9 @@
+@php
+    use App\Enums\Currency;
+    use App\Enums\SubscriptionInterval;
+    use App\Filters\SubscriptionIndexFilters;
+@endphp
+
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
@@ -39,7 +45,7 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-4 text-sm text-gray-700 flex flex-wrap items-center gap-3">
                     <a
-                        href="{{ route('subscriptions.index', array_filter(['tag' => $selectedTag?->id])) }}"
+                        href="{{ route('subscriptions.index', $filters->forActiveTab()->toQuery()) }}"
                         @class([
                             'underline',
                             'text-gray-900 font-medium' => ! $trashed,
@@ -49,7 +55,7 @@
                         Active
                     </a>
                     <a
-                        href="{{ route('subscriptions.index', array_filter(['trashed' => 1, 'tag' => $selectedTag?->id])) }}"
+                        href="{{ route('subscriptions.index', $filters->forTrashTab()->toQuery()) }}"
                         @class([
                             'underline',
                             'text-gray-900 font-medium' => $trashed,
@@ -62,7 +68,7 @@
                     @unless ($trashed)
                         <span class="text-gray-300">|</span>
                         <a
-                            href="{{ route('subscriptions.export') }}"
+                            href="{{ route('subscriptions.export', $filters->forActiveExport()->toQuery()) }}"
                             class="underline text-gray-800 hover:text-gray-600"
                         >
                             Export CSV
@@ -92,23 +98,139 @@
                 </div>
             </div>
 
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                <form
+                    method="GET"
+                    action="{{ route('subscriptions.index') }}"
+                    class="p-4 text-sm text-gray-700 space-y-3"
+                >
+                    @if ($trashed)
+                        <input type="hidden" name="trashed" value="1">
+                    @endif
+                    @if ($filters->tagId)
+                        <input type="hidden" name="tag" value="{{ $filters->tagId }}">
+                    @endif
+
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div class="min-w-[12rem] flex-1">
+                            <x-input-label for="q" value="Search" />
+                            <x-text-input
+                                id="q"
+                                name="q"
+                                type="search"
+                                class="mt-1 block w-full"
+                                :value="old('q', $filters->q)"
+                                placeholder="Name"
+                            />
+                        </div>
+
+                        <div class="w-36">
+                            <x-input-label for="currency" value="Currency" />
+                            <select
+                                id="currency"
+                                name="currency"
+                                class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
+                            >
+                                <option value="">Any</option>
+                                @foreach (Currency::cases() as $currency)
+                                    <option
+                                        value="{{ $currency->value }}"
+                                        @selected(old('currency', $filters->currency?->value) === $currency->value)
+                                    >
+                                        {{ $currency->value }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="w-40">
+                            <x-input-label for="interval" value="Interval" />
+                            <select
+                                id="interval"
+                                name="interval"
+                                class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
+                            >
+                                <option value="">Any</option>
+                                @foreach (SubscriptionInterval::cases() as $interval)
+                                    <option
+                                        value="{{ $interval->value }}"
+                                        @selected(old('interval', $filters->interval?->value) === $interval->value)
+                                    >
+                                        {{ ucfirst($interval->value) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="w-44">
+                            <x-input-label for="due" value="Due" />
+                            <select
+                                id="due"
+                                name="due"
+                                class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
+                            >
+                                <option value="">Any</option>
+                                <option
+                                    value="{{ SubscriptionIndexFilters::DUE_OVERDUE }}"
+                                    @selected(old('due', $filters->due) === SubscriptionIndexFilters::DUE_OVERDUE)
+                                >
+                                    Overdue
+                                </option>
+                                <option
+                                    value="{{ SubscriptionIndexFilters::DUE_NEXT_7 }}"
+                                    @selected(old('due', $filters->due) === SubscriptionIndexFilters::DUE_NEXT_7)
+                                >
+                                    Next 7 days
+                                </option>
+                                <option
+                                    value="{{ SubscriptionIndexFilters::DUE_NEXT_30 }}"
+                                    @selected(old('due', $filters->due) === SubscriptionIndexFilters::DUE_NEXT_30)
+                                >
+                                    Next 30 days
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-3 pb-1">
+                            <x-primary-button type="submit">
+                                Filter
+                            </x-primary-button>
+                            @if ($filters->hasListFilters())
+                                <a
+                                    href="{{ route('subscriptions.index', $filters->withoutListFilters()->toQuery()) }}"
+                                    class="underline text-gray-800 hover:text-gray-600"
+                                >
+                                    Clear
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <x-input-error :messages="$errors->get('q')" />
+                    <x-input-error :messages="$errors->get('currency')" />
+                    <x-input-error :messages="$errors->get('interval')" />
+                    <x-input-error :messages="$errors->get('due')" />
+                    <x-input-error :messages="$errors->get('tag')" />
+                </form>
+            </div>
+
             @if ($filterTags->isNotEmpty())
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                     <div class="p-4 text-sm text-gray-700 flex flex-wrap items-center gap-2">
                         <span class="text-gray-500">Filter by tag:</span>
                         <a
-                            href="{{ route('subscriptions.index', array_filter(['trashed' => $trashed ? 1 : null])) }}"
+                            href="{{ route('subscriptions.index', $filters->withTag(null)->toQuery()) }}"
                             @class([
                                 'underline',
-                                'text-gray-900 font-medium' => $selectedTag === null,
-                                'text-gray-600 hover:text-gray-900' => $selectedTag !== null,
+                                'text-gray-900 font-medium' => $selectedTag === null && $filters->tagId === null,
+                                'text-gray-600 hover:text-gray-900' => $selectedTag !== null || $filters->tagId !== null,
                             ])
                         >
                             All
                         </a>
                         @foreach ($filterTags as $filterTag)
                             <a
-                                href="{{ route('subscriptions.index', array_filter(['tag' => $filterTag->id, 'trashed' => $trashed ? 1 : null])) }}"
+                                href="{{ route('subscriptions.index', $filters->withTag($filterTag->id)->toQuery()) }}"
                                 @class([
                                     'underline',
                                     'text-gray-900 font-medium' => $selectedTag?->is($filterTag),
@@ -125,15 +247,14 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     @if ($subscriptions->isEmpty())
-                        @if ($selectedTag)
+                        @if ($filters->hasListFilters())
                             <p class="text-gray-600">
-                                No {{ $trashed ? 'trashed ' : '' }}subscriptions with the tag
-                                <span class="font-medium text-gray-800">{{ $selectedTag->name }}</span>.
+                                No {{ $trashed ? 'trashed ' : '' }}subscriptions match these filters.
                                 <a
-                                    href="{{ route('subscriptions.index', array_filter(['trashed' => $trashed ? 1 : null])) }}"
+                                    href="{{ route('subscriptions.index', $filters->withoutListFilters()->toQuery()) }}"
                                     class="underline text-gray-800 hover:text-gray-600"
                                 >
-                                    Clear filter
+                                    Clear filters
                                 </a>.
                             </p>
                         @elseif ($trashed)
@@ -228,6 +349,12 @@
                                 </tbody>
                             </table>
                         </div>
+
+                        @if ($subscriptions->hasPages())
+                            <div class="mt-6">
+                                {{ $subscriptions->links() }}
+                            </div>
+                        @endif
                     @endif
                 </div>
             </div>

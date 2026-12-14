@@ -68,4 +68,56 @@ class SubscriptionCsvExportTest extends TestCase
         $this->assertStringNotContainsString('Trashed Bill', $csv);
         $this->assertStringNotContainsString('Someone Else', $csv);
     }
+
+    public function test_export_honors_currency_filter_and_still_excludes_trash(): void
+    {
+        $user = User::factory()->create();
+
+        Subscription::factory()->for($user)->monthly()->create([
+            'name' => 'USD Tool',
+            'amount' => '9.00',
+            'currency' => Currency::Usd,
+            'next_payment_on' => '2026-12-20',
+        ]);
+
+        Subscription::factory()->for($user)->monthly()->pln()->create([
+            'name' => 'PLN Tool',
+            'amount' => '20.00',
+            'next_payment_on' => '2026-12-21',
+        ]);
+
+        Subscription::factory()->for($user)->create([
+            'name' => 'Trashed USD',
+            'currency' => Currency::Usd,
+            'next_payment_on' => '2026-12-22',
+        ])->delete();
+
+        $response = $this->actingAs($user)->get(route('subscriptions.export', [
+            'currency' => Currency::Usd->value,
+        ]));
+
+        $response->assertOk();
+
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('USD Tool', $csv);
+        $this->assertStringNotContainsString('PLN Tool', $csv);
+        $this->assertStringNotContainsString('Trashed USD', $csv);
+    }
+
+    public function test_export_honors_name_search_filter(): void
+    {
+        $user = User::factory()->create();
+
+        Subscription::factory()->for($user)->create(['name' => 'Adobe Creative Cloud']);
+        Subscription::factory()->for($user)->create(['name' => 'Spotify']);
+
+        $csv = $this->actingAs($user)
+            ->get(route('subscriptions.export', ['q' => 'Adobe']))
+            ->assertOk()
+            ->streamedContent();
+
+        $this->assertStringContainsString('Adobe Creative Cloud', $csv);
+        $this->assertStringNotContainsString('Spotify', $csv);
+    }
 }

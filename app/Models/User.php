@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Currency;
+use App\Filters\SubscriptionIndexFilters;
 use App\Support\MoneyFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Money\Money;
 
@@ -95,50 +97,52 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Active subscriptions for the index page, optionally filtered by an owned tag.
+     * Active subscriptions for the index page, with optional list filters.
      *
      * Unknown or foreign tag ids yield an empty list.
      *
-     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
+     * @return array{subscriptions: LengthAwarePaginator<int, Subscription>, selectedTag: Tag|null}
      */
-    public function subscriptionIndex(?int $tagId = null): array
+    public function subscriptionIndex(SubscriptionIndexFilters $filters): array
     {
         return $this->buildSubscriptionIndex(
-            $tagId,
+            $filters,
             $this->subscriptions()->with('tags')->orderBy('next_payment_on'),
         );
     }
 
     /**
-     * Soft-deleted subscriptions for the trash index, optionally filtered by an owned tag.
+     * Soft-deleted subscriptions for the trash index, with optional list filters.
      *
      * Unknown or foreign tag ids yield an empty list.
      *
-     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
+     * @return array{subscriptions: LengthAwarePaginator<int, Subscription>, selectedTag: Tag|null}
      */
-    public function subscriptionTrashIndex(?int $tagId = null): array
+    public function subscriptionTrashIndex(SubscriptionIndexFilters $filters): array
     {
         return $this->buildSubscriptionIndex(
-            $tagId,
+            $filters,
             $this->subscriptions()->onlyTrashed()->with('tags')->orderBy('next_payment_on'),
         );
     }
 
     /**
+     * Apply owned-tag + column filters to a subscriptions query.
+     *
+     * Unknown or foreign tag ids force an empty result set.
+     *
      * @param  HasMany<Subscription, $this>|Builder<Subscription>  $query
-     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
      */
-    private function buildSubscriptionIndex(?int $tagId, mixed $query): array
+    public function applySubscriptionIndexFilters(mixed $query, SubscriptionIndexFilters $filters): ?Tag
     {
-        $selectedTag = $tagId !== null
-            ? $this->tags()->whereKey($tagId)->first()
+        $selectedTag = $filters->tagId !== null
+            ? $this->tags()->whereKey($filters->tagId)->first()
             : null;
 
-        if ($tagId !== null && $selectedTag === null) {
-            return [
-                'subscriptions' => collect(),
-                'selectedTag' => null,
-            ];
+        if ($filters->tagId !== null && $selectedTag === null) {
+            $query->whereKey([]);
+
+            return null;
         }
 
         if ($selectedTag !== null) {
@@ -148,8 +152,21 @@ class User extends Authenticatable implements MustVerifyEmail
             );
         }
 
+        $filters->applyTo($query);
+
+        return $selectedTag;
+    }
+
+    /**
+     * @param  HasMany<Subscription, $this>|Builder<Subscription>  $query
+     * @return array{subscriptions: LengthAwarePaginator<int, Subscription>, selectedTag: Tag|null}
+     */
+    private function buildSubscriptionIndex(SubscriptionIndexFilters $filters, mixed $query): array
+    {
+        $selectedTag = $this->applySubscriptionIndexFilters($query, $filters);
+
         return [
-            'subscriptions' => $query->get(),
+            'subscriptions' => $query->paginate(15)->withQueryString(),
             'selectedTag' => $selectedTag,
         ];
     }
