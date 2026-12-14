@@ -24,7 +24,7 @@ alwaysApply: true
 - Money math via `moneyphp/money` (not raw bcmath); dashboard totals in PLN using stored NBP rates
 - Currencies limited to PLN/EUR/USD; no per-user display currency or historical FX on payments
 - Public routes: landing + auth; app features behind `auth`
-- UI strings and flash messages: English (recruiter-friendly portfolio)
+- Panel UI copy: English by default (`APP_LOCALE=en`); optional EN↔PL session switcher for the Blade panel (`lang/pl.json`). Landing, API JSON, and reminder mail stay English (portfolio-friendly)
 
 ## Quality
 

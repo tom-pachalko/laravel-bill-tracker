@@ -13,7 +13,7 @@ alwaysApply: true
 ## Language
 
 - Chat with the user: Polish is fine.
-- Everything in the repo is English: rules, README, comments, Makefile help, commits, and **application UI copy**.
+- Repo surface is English: rules, README, comments, Makefile help, commits. Panel UI defaults to English; Polish is available via the session locale switcher (`lang/pl.json`). Landing, API, and reminder mail stay English.
 
 ## CLI ownership
 
@@ -25,6 +25,7 @@ alwaysApply: true
   make artisan cmd="migrate"
   ```
 
+- When scaffolding by hand (models, factories, requests, policies, mail, commands, …), also mention the equivalent Artisan generator the user would run themselves (e.g. `make artisan cmd="make:model Tag -mf"`)—informational only unless they ask to execute it.
 - Prefer Makefile wrappers:
   - `make artisan cmd="…"`
   - `make composer cmd="…"`

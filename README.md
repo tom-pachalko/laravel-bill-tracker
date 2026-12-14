@@ -22,6 +22,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 - **Dashboard** — estimated monthly total in PLN and upcoming payments
 - **Payment reminders** — scheduled command dispatches a per-user event; a queued listener sends a digest mail when `next_payment_on` is tomorrow (Mailpit locally)
 - **JSON API (Sanctum)** — Bearer personal access tokens; login/logout/user + subscription CRUD + mark paid; same Policies and domain logic as the Blade app
+- **Panel locale EN ↔ PL** — session switcher in the app nav (`lang/pl.json` + validation/auth lines); default English; landing, API, and reminder mail stay English
 - **Seeded demo data** — ready-to-browse subscriptions (mixed currencies), tags, and static EUR/USD rates after migrate + seed
 
 ## Stack
@@ -37,7 +38,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, Sanctum personal access tokens (`auth:sanctum`), API Resources, migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, query-string list filters, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, Sanctum personal access tokens (`auth:sanctum`), API Resources, localization (`__()` / `lang/*` + session locale), migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, query-string list filters, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -156,7 +157,7 @@ curl -s -X POST http://laravel-bill-tracker.localhost/api/subscriptions/1/paymen
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search / pagination, tags, mark paid / payment history, Sanctum API auth + subscription CRUD / ownership / mark paid, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Mail assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search / pagination, tags, mark paid / payment history, Sanctum API auth + subscription CRUD / ownership / mark paid, panel locale switch (EN↔PL), multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Mail assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
 
 ```bash
 make qa
