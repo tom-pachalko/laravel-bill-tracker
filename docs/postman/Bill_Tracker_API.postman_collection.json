@@ -1,0 +1,288 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Bill Tracker API (Sanctum)",
+    "description": "Lean JSON API for Laravel Bill Tracker.\n\n1. Run **Auth → Login** first (saves `token` automatically).\n2. Demo user after `migrate --seed`: `test@example.com` / `password`.\n3. Create a subscription to fill `subscriptionId`, then Show / Update / Mark paid / Delete.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://laravel-bill-tracker.localhost/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "subscriptionId",
+      "value": "1"
+    },
+    {
+      "key": "email",
+      "value": "test@example.com"
+    },
+    {
+      "key": "password",
+      "value": "password"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/login",
+            "description": "Returns a plain-text Sanctum personal access token (shown once). Saves it to the collection `token` variable."
+          }
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.set('token', '');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/logout",
+            "description": "Revokes the current Bearer token and clears the collection `token` variable."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        {
+          "name": "List subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/subscriptions?q=&currency=&interval=&due=&tag=&page=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["subscriptions"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Name search",
+                  "disabled": true
+                },
+                {
+                  "key": "currency",
+                  "value": "PLN",
+                  "description": "PLN | EUR | USD",
+                  "disabled": true
+                },
+                {
+                  "key": "interval",
+                  "value": "monthly",
+                  "description": "monthly | yearly",
+                  "disabled": true
+                },
+                {
+                  "key": "due",
+                  "value": "next_7",
+                  "description": "overdue | next_7 | next_30",
+                  "disabled": true
+                },
+                {
+                  "key": "tag",
+                  "value": "1",
+                  "description": "Owned tag id",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Active subscriptions only (paginated, 15 per page). Enable query params as needed."
+          }
+        },
+        {
+          "name": "Create subscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) {",
+                  "    pm.collectionVariables.set('subscriptionId', String(json.id));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spotify\",\n  \"amount\": \"29.99\",\n  \"currency\": \"EUR\",\n  \"interval\": \"monthly\",\n  \"next_payment_on\": \"2026-12-20\",\n  \"tags\": []\n}"
+            },
+            "url": "{{baseUrl}}/subscriptions",
+            "description": "Optional `tags` is an array of owned tag ids. Saves created `id` to `subscriptionId`."
+          }
+        },
+        {
+          "name": "Show subscription",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/subscriptions/{{subscriptionId}}"
+          }
+        },
+        {
+          "name": "Update subscription",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spotify Family\",\n  \"amount\": \"39.99\",\n  \"currency\": \"EUR\",\n  \"interval\": \"monthly\",\n  \"next_payment_on\": \"2026-12-20\",\n  \"tags\": []\n}"
+            },
+            "url": "{{baseUrl}}/subscriptions/{{subscriptionId}}"
+          }
+        },
+        {
+          "name": "Mark paid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/subscriptions/{{subscriptionId}}/payments",
+            "description": "Records payment(s) and advances `next_payment_on`. Response includes `payments_created`."
+          }
+        },
+        {
+          "name": "Delete subscription",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/subscriptions/{{subscriptionId}}",
+            "description": "Soft-deletes the subscription (204 No Content)."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -127,6 +127,8 @@ Token-authenticated JSON API (Bearer personal access tokens—not SPA cookie aut
 | `DELETE` | `/subscriptions/{id}` | soft delete |
 | `POST` | `/subscriptions/{id}/payments` | mark paid (`payments_created` + updated subscription) |
 
+Postman: import [`docs/postman/Bill_Tracker_API.postman_collection.json`](docs/postman/Bill_Tracker_API.postman_collection.json). Run **Auth → Login** first (token is saved to the collection variable automatically).
+
 ```bash
 # Login — save the token from the response
 curl -s -X POST http://laravel-bill-tracker.localhost/api/login \
