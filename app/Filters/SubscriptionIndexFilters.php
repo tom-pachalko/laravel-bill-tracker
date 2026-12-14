@@ -4,8 +4,11 @@ namespace App\Filters;
 
 use App\Enums\Currency;
 use App\Enums\SubscriptionInterval;
+use App\Enums\SubscriptionListScope;
 use App\Models\Subscription;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 final readonly class SubscriptionIndexFilters
@@ -23,9 +26,10 @@ final readonly class SubscriptionIndexFilters
         public ?string $q = null,
         public ?Currency $currency = null,
         public ?SubscriptionInterval $interval = null,
+        /** @var self::DUE_*|null */
         public ?string $due = null,
         public ?int $tagId = null,
-        public bool $trashed = false,
+        public SubscriptionListScope $scope = SubscriptionListScope::Active,
     ) {}
 
     /**
@@ -40,50 +44,27 @@ final readonly class SubscriptionIndexFilters
      */
     public static function fromValidated(array $validated): self
     {
-        $q = trim((string) ($validated['q'] ?? ''));
-        $q = $q === '' ? null : $q;
-
-        $currency = $validated['currency'] ?? null;
-        if (is_string($currency) && $currency !== '') {
-            $currency = Currency::from($currency);
-        } elseif (! $currency instanceof Currency) {
-            $currency = null;
-        }
-
-        $interval = $validated['interval'] ?? null;
-        if (is_string($interval) && $interval !== '') {
-            $interval = SubscriptionInterval::from($interval);
-        } elseif (! $interval instanceof SubscriptionInterval) {
-            $interval = null;
-        }
-
-        $due = $validated['due'] ?? null;
-        $due = is_string($due) && $due !== '' ? $due : null;
-
-        $tagId = isset($validated['tag']) && $validated['tag'] !== '' && $validated['tag'] !== null
-            ? (int) $validated['tag']
-            : null;
-
-        if ($tagId === 0) {
-            $tagId = null;
-        }
-
         return new self(
-            q: $q,
-            currency: $currency,
-            interval: $interval,
-            due: $due,
-            tagId: $tagId,
-            trashed: filter_var($validated['trashed'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            q: self::parseOptionalString($validated['q'] ?? null),
+            currency: self::parseCurrency($validated['currency'] ?? null),
+            interval: self::parseInterval($validated['interval'] ?? null),
+            due: self::parseOptionalString($validated['due'] ?? null),
+            tagId: self::parseTagId($validated['tag'] ?? null),
+            scope: self::parseScope($validated['trashed'] ?? null),
         );
+    }
+
+    public function isTrashed(): bool
+    {
+        return $this->scope === SubscriptionListScope::Trash;
     }
 
     /**
      * Apply name / currency / interval / due constraints (tag ownership stays on User).
      *
-     * @param  Builder<Subscription>  $query
+     * @param  Builder<Subscription>|HasMany<Subscription, User>  $query
      */
-    public function applyTo(Builder $query): void
+    public function applyTo(Builder|HasMany $query): void
     {
         if ($this->q !== null) {
             $like = '%'.addcslashes($this->q, '%_\\').'%';
@@ -112,7 +93,6 @@ final readonly class SubscriptionIndexFilters
             self::DUE_NEXT_30 => $query
                 ->whereDate('next_payment_on', '>=', $today)
                 ->whereDate('next_payment_on', '<=', $today->copy()->addDays(30)),
-            default => null,
         };
     }
 
@@ -129,7 +109,7 @@ final readonly class SubscriptionIndexFilters
             'interval' => $this->interval?->value,
             'due' => $this->due,
             'tag' => $this->tagId,
-            'trashed' => $this->trashed ? 1 : null,
+            'trashed' => $this->isTrashed() ? 1 : null,
         ], fn (string|int|null $value): bool => $value !== null && $value !== '');
     }
 
@@ -150,14 +130,7 @@ final readonly class SubscriptionIndexFilters
      */
     public function forActiveTab(): self
     {
-        return new self(
-            q: $this->q,
-            currency: $this->currency,
-            interval: $this->interval,
-            due: $this->due,
-            tagId: $this->tagId,
-            trashed: false,
-        );
+        return $this->withScope(SubscriptionListScope::Active);
     }
 
     /**
@@ -165,14 +138,7 @@ final readonly class SubscriptionIndexFilters
      */
     public function forTrashTab(): self
     {
-        return new self(
-            q: $this->q,
-            currency: $this->currency,
-            interval: $this->interval,
-            due: $this->due,
-            tagId: $this->tagId,
-            trashed: true,
-        );
+        return $this->withScope(SubscriptionListScope::Trash);
     }
 
     /**
@@ -186,7 +152,7 @@ final readonly class SubscriptionIndexFilters
             interval: $this->interval,
             due: $this->due,
             tagId: $tagId,
-            trashed: $this->trashed,
+            scope: $this->scope,
         );
     }
 
@@ -195,7 +161,7 @@ final readonly class SubscriptionIndexFilters
      */
     public function withoutListFilters(): self
     {
-        return new self(trashed: $this->trashed);
+        return new self(scope: $this->scope);
     }
 
     /**
@@ -204,5 +170,72 @@ final readonly class SubscriptionIndexFilters
     public function forActiveExport(): self
     {
         return $this->forActiveTab();
+    }
+
+    private function withScope(SubscriptionListScope $scope): self
+    {
+        return new self(
+            q: $this->q,
+            currency: $this->currency,
+            interval: $this->interval,
+            due: $this->due,
+            tagId: $this->tagId,
+            scope: $scope,
+        );
+    }
+
+    private static function parseOptionalString(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
+    }
+
+    private static function parseCurrency(mixed $value): ?Currency
+    {
+        if ($value instanceof Currency) {
+            return $value;
+        }
+
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return Currency::from($value);
+    }
+
+    private static function parseInterval(mixed $value): ?SubscriptionInterval
+    {
+        if ($value instanceof SubscriptionInterval) {
+            return $value;
+        }
+
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return SubscriptionInterval::from($value);
+    }
+
+    private static function parseTagId(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $tagId = (int) $value;
+
+        return $tagId === 0 ? null : $tagId;
+    }
+
+    private static function parseScope(mixed $value): SubscriptionListScope
+    {
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN)
+            ? SubscriptionListScope::Trash
+            : SubscriptionListScope::Active;
     }
 }

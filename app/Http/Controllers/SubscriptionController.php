@@ -19,7 +19,7 @@ class SubscriptionController extends Controller
     {
         $user = $request->user();
         $filters = $request->filters();
-        $trashed = $filters->trashed;
+        $trashed = $filters->isTrashed();
 
         [
             'subscriptions' => $subscriptions,

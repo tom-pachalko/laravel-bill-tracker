@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Filters\SubscriptionIndexFilters;
 use App\Enums\Currency;
+use App\Filters\SubscriptionIndexFilters;
 use App\Support\MoneyFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;

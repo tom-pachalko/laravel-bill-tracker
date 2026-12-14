@@ -60,13 +60,13 @@ pint-fix: ## Fix code style with Laravel Pint
 phpstan: ## Run Larastan / PHPStan
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
 
-phpmd: ## Run PHPMD
-	$(PHP) vendor/bin/phpmd analyze app --format text --ruleset phpmd.xml
+phpmd: ## Run PHPMD (--no-cache avoids stale PDepend metrics in /tmp)
+	$(PHP) vendor/bin/phpmd analyze app --format text --ruleset phpmd.xml --no-cache
 
 qa: ## Gate: Pint --test + PHPStan + PHPMD
 	$(PHP) vendor/bin/pint --test
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
-	$(PHP) vendor/bin/phpmd analyze app --format text --ruleset phpmd.xml
+	$(PHP) vendor/bin/phpmd analyze app --format text --ruleset phpmd.xml --no-cache
 
 test: ## Run all PHPUnit tests
 	$(PHP) php artisan test
