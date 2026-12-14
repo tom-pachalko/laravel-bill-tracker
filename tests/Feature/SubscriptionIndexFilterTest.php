@@ -143,4 +143,36 @@ class SubscriptionIndexFilterTest extends TestCase
             ->assertRedirect(route('subscriptions.index'))
             ->assertSessionHasErrors(['currency', 'interval', 'due']);
     }
+
+    public function test_index_paginates_results_and_preserves_filters_in_links(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 16) as $day) {
+            Subscription::factory()->for($user)->create([
+                'name' => sprintf('Bill %02d', $day),
+                'next_payment_on' => sprintf('2026-07-%02d', $day),
+            ]);
+        }
+
+        $page1 = $this->actingAs($user)->get(route('subscriptions.index', [
+            'q' => 'Bill',
+        ]));
+
+        $page1->assertOk();
+        $page1->assertSee('Bill 01');
+        $page1->assertSee('Bill 15');
+        $page1->assertDontSee('Bill 16');
+        $page1->assertSee('page=2', false);
+        $page1->assertSee('q=Bill', false);
+
+        $page2 = $this->actingAs($user)->get(route('subscriptions.index', [
+            'q' => 'Bill',
+            'page' => 2,
+        ]));
+
+        $page2->assertOk();
+        $page2->assertSee('Bill 16');
+        $page2->assertDontSee('Bill 01');
+    }
 }

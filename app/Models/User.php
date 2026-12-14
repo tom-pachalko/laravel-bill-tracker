@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Money\Money;
 
@@ -100,7 +101,7 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * Unknown or foreign tag ids yield an empty list.
      *
-     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
+     * @return array{subscriptions: LengthAwarePaginator<int, Subscription>, selectedTag: Tag|null}
      */
     public function subscriptionIndex(SubscriptionIndexFilters $filters): array
     {
@@ -115,7 +116,7 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * Unknown or foreign tag ids yield an empty list.
      *
-     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
+     * @return array{subscriptions: LengthAwarePaginator<int, Subscription>, selectedTag: Tag|null}
      */
     public function subscriptionTrashIndex(SubscriptionIndexFilters $filters): array
     {
@@ -158,14 +159,14 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * @param  HasMany<Subscription, $this>|Builder<Subscription>  $query
-     * @return array{subscriptions: \Illuminate\Support\Collection<int, Subscription>, selectedTag: Tag|null}
+     * @return array{subscriptions: LengthAwarePaginator<int, Subscription>, selectedTag: Tag|null}
      */
     private function buildSubscriptionIndex(SubscriptionIndexFilters $filters, mixed $query): array
     {
         $selectedTag = $this->applySubscriptionIndexFilters($query, $filters);
 
         return [
-            'subscriptions' => $query->get(),
+            'subscriptions' => $query->paginate(15)->withQueryString(),
             'selectedTag' => $selectedTag,
         ];
     }

@@ -16,7 +16,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 - **Money value objects** — `moneyphp/money` for monthly normalization and FX math (no raw bcmath in app code)
 - **Mark paid + payment history** — one click records a payment (and catch-up rows for overdue periods), advances `next_payment_on`, and lists history on edit
 - **User-owned tags** — many-to-many with subscriptions; tag CRUD, attach on create/edit, filter the list with `?tag=`
-- **List filters & search** — GET filters on subscriptions (`q`, currency, interval, due window) plus tag chips; Active/Trash/Export keep the query string; CSV export uses the same active filters
+- **List filters & search** — GET filters on subscriptions (`q`, currency, interval, due window) plus tag chips; Active/Trash/Export keep the query string; CSV export uses the same active filters; index is paginated (15 per page, query string preserved)
 - **Ownership enforcement** — Laravel Policies (`user_id`); other users’ records return 403
 - **Form Requests** — validated input including currency enum and index filter query params
 - **Dashboard** — estimated monthly total in PLN and upcoming payments
@@ -112,7 +112,7 @@ Inspect messages in [Mailpit](http://localhost:8025). PHPUnit uses `QUEUE_CONNEC
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Mail assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search / pagination, tags, mark paid / payment history, multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Mail assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
 
 ```bash
 make qa

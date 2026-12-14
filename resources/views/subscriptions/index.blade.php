@@ -349,6 +349,12 @@
                                 </tbody>
                             </table>
                         </div>
+
+                        @if ($subscriptions->hasPages())
+                            <div class="mt-6">
+                                {{ $subscriptions->links() }}
+                            </div>
+                        @endif
                     @endif
                 </div>
             </div>
