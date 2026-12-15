@@ -75,4 +75,44 @@ class FetchNbpExchangeRatesTest extends TestCase
 
         $this->assertSame(0, ExchangeRate::query()->count());
     }
+
+    public function test_successful_fetch_invalidates_cached_rates(): void
+    {
+        Http::fake([
+            'api.nbp.pl/api/exchangerates/rates/a/eur*' => Http::response([
+                'table' => 'A',
+                'code' => 'EUR',
+                'rates' => [
+                    [
+                        'no' => '239/A/NBP/2026',
+                        'effectiveDate' => '2026-12-09',
+                        'mid' => 4.4513,
+                    ],
+                ],
+            ]),
+            'api.nbp.pl/api/exchangerates/rates/a/usd*' => Http::response([
+                'table' => 'A',
+                'code' => 'USD',
+                'rates' => [
+                    [
+                        'no' => '239/A/NBP/2026',
+                        'effectiveDate' => '2026-12-09',
+                        'mid' => 4.0958,
+                    ],
+                ],
+            ]),
+        ]);
+
+        ExchangeRate::factory()->eur()->create([
+            'rate_to_pln' => '4.250000',
+            'effective_on' => '2026-01-01',
+        ]);
+
+        $this->assertSame('4.250000', ExchangeRate::rateToPln(Currency::Eur));
+
+        $this->artisan('rates:fetch-nbp')->assertSuccessful();
+
+        $this->assertSame('4.451300', ExchangeRate::rateToPln(Currency::Eur));
+        $this->assertSame('4.095800', ExchangeRate::rateToPln(Currency::Usd));
+    }
 }

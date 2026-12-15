@@ -34,4 +34,21 @@ class ExchangeRateTest extends TestCase
 
         ExchangeRate::rateToPln(Currency::Usd);
     }
+
+    public function test_cached_rate_survives_database_update_until_forgotten(): void
+    {
+        $rate = ExchangeRate::factory()->eur()->create([
+            'rate_to_pln' => '4.250000',
+        ]);
+
+        $this->assertSame('4.250000', ExchangeRate::rateToPln(Currency::Eur));
+
+        $rate->update(['rate_to_pln' => '4.990000']);
+
+        $this->assertSame('4.250000', ExchangeRate::rateToPln(Currency::Eur));
+
+        ExchangeRate::forgetCachedRates();
+
+        $this->assertSame('4.990000', ExchangeRate::rateToPln(Currency::Eur));
+    }
 }

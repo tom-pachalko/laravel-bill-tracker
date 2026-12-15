@@ -38,6 +38,8 @@ class FetchNbpExchangeRatesCommand extends Command
                     );
                 }
             });
+
+            ExchangeRate::forgetCachedRates();
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 

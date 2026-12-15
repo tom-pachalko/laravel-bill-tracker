@@ -12,7 +12,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 - **Soft deletes** — deleted subscriptions go to Trash (`?trashed=1`) and can be restored; payment history rows are kept
 - **CSV import / export** — download active subscriptions or upload the same format (creates tags by name; invalid rows skipped)
 - **Multi-currency (PLN / EUR / USD)** — choose currency on each subscription; amounts stay in native currency on lists and payment history
-- **NBP exchange rates** — daily Table A mid rates stored locally; dashboard estimated monthly total converted to **PLN** (with a rates-as-of footnote)
+- **NBP exchange rates** — daily Table A mid rates stored locally; dashboard estimated monthly total converted to **PLN** (with a rates-as-of footnote); mid-rate reads go through Cache (`rememberForever`, invalidated by `rates:fetch-nbp`)
 - **Money value objects** — `moneyphp/money` for monthly normalization and FX math (no raw bcmath in app code)
 - **Mark paid + payment history** — one click records a payment (and catch-up rows for overdue periods), advances `next_payment_on`, and lists history on edit
 - **User-owned tags** — many-to-many with subscriptions; tag CRUD, attach on create/edit, filter the list with `?tag=`
@@ -38,7 +38,7 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 | Runtime | Custom Docker Compose (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail |
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
-**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, Sanctum personal access tokens (`auth:sanctum`), API Resources, localization (`__()` / `lang/*` + session locale), migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, query-string list filters, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Notifications (mail channel) + Mailables, Scheduler (`routes/console.php`), Feature + Unit tests.
+**Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, Sanctum personal access tokens (`auth:sanctum`), API Resources, localization (`__()` / `lang/*` + session locale), migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, query-string list filters, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Notifications (mail channel) + Mailables, Cache facade (`CACHE_STORE=database`), Scheduler (`routes/console.php`), Feature + Unit tests.
 
 ## Quick start
 
@@ -83,7 +83,7 @@ GitHub Pro,4.00,USD,monthly,2026-12-11,software|work
 
 ## Exchange rates (NBP)
 
-EUR and USD mid rates are seeded for offline demos, then refreshed from [NBP Table A](https://api.nbp.pl). The scheduler runs `rates:fetch-nbp` daily at **07:00** (before payment reminders at 08:00).
+EUR and USD mid rates are seeded for offline demos, then refreshed from [NBP Table A](https://api.nbp.pl). The scheduler runs `rates:fetch-nbp` daily at **07:00** (before payment reminders at 08:00). Dashboard FX reads use `Cache::rememberForever` on `exchange_rate:{EUR|USD}` (database store in `.env.example`); a successful fetch or seed calls `ExchangeRate::forgetCachedRates()`.
 
 ```bash
 # Pull latest EUR/USD rates into exchange_rates
@@ -157,7 +157,7 @@ curl -s -X POST http://laravel-bill-tracker.localhost/api/subscriptions/1/paymen
 
 ## Quality and tests
 
-PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search / pagination, tags, mark paid / payment history, Sanctum API auth + subscription CRUD / ownership / mark paid, panel locale switch (EN↔PL), multi-currency validation, NBP fetch (`Http::fake`), dashboard PLN totals, and payment-reminder Event / Queue / Notification assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers, and mark-paid catch-up date logic.
+PHPUnit uses in-memory SQLite (`phpunit.xml`). Coverage includes Feature tests for auth gates, CRUD + policies, soft delete / restore, CSV import/export (including filtered export), subscription list filters / search / pagination, tags, mark paid / payment history, Sanctum API auth + subscription CRUD / ownership / mark paid, panel locale switch (EN↔PL), multi-currency validation, NBP fetch (`Http::fake`) including cache invalidation, dashboard PLN totals, and payment-reminder Event / Queue / Notification assertions, plus Unit tests for Money monthly amounts, FX conversion, exchange-rate helpers (including cache hit/forget), and mark-paid catch-up date logic.
 
 ```bash
 make qa

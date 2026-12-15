@@ -30,5 +30,7 @@ class ExchangeRateSeeder extends Seeder
                 'effective_on' => $effectiveOn,
             ],
         );
+
+        ExchangeRate::forgetCachedRates();
     }
 }

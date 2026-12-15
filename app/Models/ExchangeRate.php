@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
 /**
@@ -46,15 +47,30 @@ class ExchangeRate extends Model
             return '1';
         }
 
-        $rate = static::query()
-            ->where('currency', $code->value)
-            ->value('rate_to_pln');
+        return Cache::rememberForever(
+            self::cacheKey($code),
+            function () use ($code): string {
+                $rate = static::query()
+                    ->where('currency', $code->value)
+                    ->value('rate_to_pln');
 
-        if ($rate === null) {
-            throw new RuntimeException("Missing exchange rate for {$code->value}.");
+                if ($rate === null) {
+                    throw new RuntimeException("Missing exchange rate for {$code->value}.");
+                }
+
+                return (string) $rate;
+            },
+        );
+    }
+
+    /**
+     * Drop cached mid rates so the next read hits the database.
+     */
+    public static function forgetCachedRates(): void
+    {
+        foreach (Currency::foreign() as $currency) {
+            Cache::forget(self::cacheKey($currency));
         }
-
-        return (string) $rate;
     }
 
     /**
@@ -73,5 +89,10 @@ class ExchangeRate extends Model
             ->min('effective_on');
 
         return $date !== null ? Carbon::parse($date)->startOfDay() : null;
+    }
+
+    private static function cacheKey(Currency $currency): string
+    {
+        return 'exchange_rate:'.$currency->value;
     }
 }
