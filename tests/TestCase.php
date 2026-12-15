@@ -13,5 +13,8 @@ abstract class TestCase extends BaseTestCase
 
         // Keep Feature assertions on English UI copy; locale switch is covered separately.
         App::setLocale('en');
+
+        // CI (and fresh clones) may lack public/build; tests do not assert Vite assets.
+        $this->withoutVite();
     }
 }

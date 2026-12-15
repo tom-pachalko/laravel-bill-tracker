@@ -1,8 +1,16 @@
 # Laravel Bill Tracker
 
+[![CI](https://github.com/tom-pachalko/laravel-bill-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/tom-pachalko/laravel-bill-tracker/actions/workflows/ci.yml)
+
 A subscription and recurring-bill tracker: know what you pay each month and what is due next—without spreadsheets.
 
 Built as a production-shaped Laravel app with auth, ownership policies, multi-currency totals (NBP rates), scheduled jobs, a custom Docker stack, static analysis, and PHPUnit.
+
+## Screenshots
+
+| Dashboard | Subscriptions | Payment reminder (Mailpit) |
+|-----------|---------------|----------------------------|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Subscriptions](docs/screenshots/subscriptions.png) | ![Mailpit reminder](docs/screenshots/mailpit-reminder.png) |
 
 ## Features
 
@@ -39,6 +47,20 @@ Built as a production-shaped Laravel app with auth, ownership policies, multi-cu
 | Quality | Laravel Pint, Larastan (PHPStan), PHPMD, PHPUnit |
 
 **Laravel building blocks used on purpose:** routing & `auth`/`verified` middleware, Sanctum personal access tokens (`auth:sanctum`), API Resources, localization (`__()` / `lang/*` + session locale), migrations / factories / seeders, Eloquent relations (`hasMany`, `belongsToMany` + `sync`), SoftDeletes, Form Requests, Policies, Blade layouts & components, flash messages, streamed file downloads, file uploads, DB transactions, query-string list filters, HTTP client (`Http::fake` in tests), Events + queued listeners, database queue, Notifications (mail channel) + Mailables, Cache facade (`CACHE_STORE=database`), Scheduler (`routes/console.php`), Feature + Unit tests.
+
+## Architecture notes
+
+- **Custom Docker Compose** (nginx, php-fpm, MySQL, Adminer, Mailpit)—not Sail—so local ops match a small production-shaped stack.
+- **Payment reminders:** Artisan command → `PaymentReminderRequested` → queued listener → `PaymentReminderNotification` (mail) → `PaymentReminderMail`.
+- **FX:** NBP rates live in `exchange_rates`; dashboard reads go through `Cache::rememberForever` and are invalidated by `rates:fetch-nbp` / seeder.
+- **API auth:** Sanctum personal access tokens (Bearer), not SPA cookie sessions.
+- **Locale:** Blade panel EN↔PL via session; landing, API JSON, and reminder mail stay English.
+
+## Prerequisites
+
+- Docker Compose and Make
+
+`laravel-bill-tracker.localhost` resolves to loopback on modern browsers/OS (no hosts file edit required in typical setups).
 
 ## Quick start
 
@@ -180,4 +202,4 @@ make test
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
