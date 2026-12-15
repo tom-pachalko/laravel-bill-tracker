@@ -35,14 +35,12 @@ class PaymentReminderNotification extends Notification
 
     /**
      * Get the mail representation of the notification.
-     *
-     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
-    public function toMail(object $notifiable): PaymentReminderMail
+    public function toMail(User $notifiable): PaymentReminderMail
     {
-        return new PaymentReminderMail(
+        return (new PaymentReminderMail(
             $this->user,
             $this->subscriptions,
-        );
+        ))->to($notifiable->email);
     }
 }
