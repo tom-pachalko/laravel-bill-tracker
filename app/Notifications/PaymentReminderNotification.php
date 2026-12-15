@@ -25,6 +25,8 @@ class PaymentReminderNotification extends Notification
      * Get the notification's delivery channels.
      *
      * @return list<string>
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function via(object $notifiable): array
     {
@@ -33,6 +35,8 @@ class PaymentReminderNotification extends Notification
 
     /**
      * Get the mail representation of the notification.
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function toMail(object $notifiable): PaymentReminderMail
     {
