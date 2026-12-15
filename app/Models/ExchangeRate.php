@@ -48,7 +48,7 @@ class ExchangeRate extends Model
         }
 
         return Cache::rememberForever(
-            static::cacheKey($code),
+            self::cacheKey($code),
             function () use ($code): string {
                 $rate = static::query()
                     ->where('currency', $code->value)
@@ -69,7 +69,7 @@ class ExchangeRate extends Model
     public static function forgetCachedRates(): void
     {
         foreach (Currency::foreign() as $currency) {
-            Cache::forget(static::cacheKey($currency));
+            Cache::forget(self::cacheKey($currency));
         }
     }
 
