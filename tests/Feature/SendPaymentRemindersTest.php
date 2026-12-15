@@ -4,13 +4,13 @@ namespace Tests\Feature;
 
 use App\Events\PaymentReminderRequested;
 use App\Listeners\SendPaymentReminderMail;
-use App\Mail\PaymentReminderMail;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Notifications\PaymentReminderNotification;
 use Illuminate\Events\CallQueuedListener;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -151,9 +151,9 @@ class SendPaymentRemindersTest extends TestCase
         });
     }
 
-    public function test_listener_sends_digest_mail(): void
+    public function test_listener_sends_digest_notification(): void
     {
-        Mail::fake();
+        Notification::fake();
 
         $user = User::factory()->create();
 
@@ -165,11 +165,14 @@ class SendPaymentRemindersTest extends TestCase
         $listener = new SendPaymentReminderMail;
         $listener->handle(new PaymentReminderRequested($user, Subscription::query()->whereKey($dueTomorrow->id)->get()));
 
-        Mail::assertSent(PaymentReminderMail::class, function (PaymentReminderMail $mail) use ($user, $dueTomorrow): bool {
-            return $mail->hasTo($user->email)
-                && $mail->user->is($user)
-                && $mail->subscriptions->count() === 1
-                && $mail->subscriptions->first()->is($dueTomorrow);
-        });
+        Notification::assertSentTo(
+            $user,
+            PaymentReminderNotification::class,
+            function (PaymentReminderNotification $notification) use ($user, $dueTomorrow): bool {
+                return $notification->user->is($user)
+                    && $notification->subscriptions->count() === 1
+                    && $notification->subscriptions->first()->is($dueTomorrow);
+            }
+        );
     }
 }

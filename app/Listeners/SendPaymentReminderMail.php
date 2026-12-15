@@ -3,10 +3,9 @@
 namespace App\Listeners;
 
 use App\Events\PaymentReminderRequested;
-use App\Mail\PaymentReminderMail;
+use App\Notifications\PaymentReminderNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Support\Facades\Mail;
 
 class SendPaymentReminderMail implements ShouldQueue
 {
@@ -17,7 +16,7 @@ class SendPaymentReminderMail implements ShouldQueue
      */
     public function handle(PaymentReminderRequested $event): void
     {
-        Mail::to($event->user)->send(new PaymentReminderMail(
+        $event->user->notify(new PaymentReminderNotification(
             $event->user,
             $event->subscriptions,
         ));
